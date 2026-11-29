@@ -10,10 +10,10 @@ function mix(a,b,q){return point(a.x+(b.x-a.x)*q,a.z+(b.z-a.z)*q)}
 function dot(ctx,project,x,z,size,color,y=0){const p=project(x,z,y);ctx.fillStyle=tone(color);ctx.beginPath();ctx.arc(...p,Math.max(.7,size),0,Math.PI*2);ctx.fill()}
 function refresh(t){if(Math.abs(t-lastT)<.045)return;lastT=t;cache=G.vehicles(t);standsCache=G.activeStands(t);standMap=new Map(standsCache.map(x=>[x.p.f.gate,x]));if(Math.floor(t)!==lastTick){lastTick=Math.floor(t);stagedCache=G.staged(cache);$('vehicleCount').textContent=cache.length;$('serviceCount').textContent=standsCache.filter(x=>x.status.active.length).length;$('busCount').textContent=cache.filter(v=>v.role==='bus').length;if(selectedVehicle)updateVehicle(selectedVehicle,t)}}
 function bridge(ctx,project,camera,s,entry){
- const side=s.side,a=point(s.x+13,s.pierZ+side*47),rest=point(s.x+30,s.pierZ+side*62);
- const f=entry?.p.f,progress=entry?.status.bridge||0,len=f?O.types[f.type][0]:38,body=f&&O.types[f.type][1]>40?4.2:2.6,nose=Math.sign(s.z-s.taxiZ),door=point(s.x+body+1,s.z+nose*len*.31),end=mix(rest,door,progress);
+ const side=s.side,n=Math.sign(s.z-s.taxiZ),a=point(s.x+n*13,s.pierZ+side*47),rest=point(s.x+n*25,s.pierZ+side*67);
+ const f=entry?.p.f,progress=entry?.status.bridge||0,len=f?O.types[f.type][0]:38,body=f&&O.types[f.type][1]>40?4.2:2.6,nose=Math.sign(s.z-s.taxiZ),door=point(s.x+n*(body*.5+.7),s.z+nose*len*.31),end=mix(rest,door,progress);
  const elbow=mix(a,end,.56);
- bar(ctx,project,a,elbow,7,5.5,'#bfc9c5');bar(ctx,project,elbow,end,6,5.8,'#d1d9d4');
+ bar(ctx,project,a,elbow,3.4,5.5,'#bfc9c5');bar(ctx,project,elbow,end,2.9,5.8,'#d1d9d4');
  const p=project(elbow.x,elbow.z,5.6);ctx.fillStyle='#80918f';ctx.fillRect(p[0]-2*camera.scale,p[1]-2*camera.scale,4*camera.scale,4*camera.scale);
  const h=project(end.x,end.z,5.8);ctx.fillStyle='#93a4a4';ctx.fillRect(h[0]-2.5*camera.scale,h[1]-2*camera.scale,5*camera.scale,4*camera.scale);
 }
@@ -27,9 +27,9 @@ function people(ctx,project,camera,entry,t){
  for(let i=0;i<Math.min(5,servicing.length);i++){const angle=(i*1.7+t*.035);let c=ax.at((i%2?1:-1)*(10+i*2)+Math.sin(angle)*2,(i-2)*len*.12+Math.cos(angle)*2);crew(ctx,project,camera,c.x,c.z)}
  const passenger=s.active.find(x=>x.id==='board'||x.id==='deboard');if(passenger&&f.stand.kind==='remote'){
  const a=G.location(f.stand,f.type,'stairs').target,buses=cache.filter(v=>v.role==='bus'&&v.gate===f.gate&&v.stage==='Passenger transfer'&&v.action===(passenger.id==='board'?'Departing passengers':'Arriving passengers'));if(!buses.length)return;
- for(let i=0;i<8;i++){const bus=buses[i%buses.length],q=((t*.065+i*.137)%1),c=mix(a,bus,passenger.id==='board'?1-q:q);dot(ctx,project,c.x,c.z,Math.max(.65,scale*.36),['#3d5263','#d6d3c4','#8d5c61','#4c7b80'][i%4],1)}
+ for(let i=0;i<8;i++){const bus=buses[i%buses.length],q=((t*.065+i*.137)%1),r=passenger.id==='board'?1-q:q,stair=G.location(f.stand,f.type,'stairs').target,side=-ax.nose,door=ax.at(side*1.8,len*.31),height=root.AIRPORT_DOCKING.specs[f.type][0],c=r<.26?mix(door,stair,r/.26):mix(stair,bus,(r-.26)/.74),y=r<.26?height*(1-r/.26):0;dot(ctx,project,c.x,c.z,Math.max(.65,scale*.36),['#3d5263','#d6d3c4','#8d5c61','#4c7b80'][i%4],y+1)}
  }else if(passenger&&f.stand.kind==='contact'&&s.bridge>.9){
-  const a=ax.at(15,len*.31),b=point(f.stand.x+13,f.stand.pierZ+f.stand.side*45);
+  const a=ax.at(15,len*.31),b=point(f.stand.x+ax.nose*13,f.stand.pierZ+f.stand.side*45);
   // Only a few apron agents are visible; passengers use the enclosed bridge.
   const c=mix(a,b,.2+((t*.025)%1)*.5);crew(ctx,project,camera,c.x-6,c.z);
  }
@@ -46,7 +46,7 @@ function vehicle(ctx,project,camera,v,parked=false){
   const shade=(col,k)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(col.slice(i,i+2),16)*k))).toString(16).padStart(2,'0')).join('');
   for(const f of M.faces.slice().sort((a,b)=>depth(a.center)-depth(b.center)))polygon(ctx,f.p.map(p=>tr(...p)),shade(f.c,f.shade));
  }
- if(!parked&&v.stage==='Working'&&v.role==='fuel'){const f=O.flights.find(f=>f.id===v.flight);if(f){const a=G.axes(f.stand).at(-6,-2);bar(ctx,project,point(v.x,v.z),a,.45,.2,'#303a3d')}}
+ if(!camera.gpuModels&&!parked&&v.stage==='Working'&&v.role==='fuel'){const f=O.flights.find(f=>f.id===v.flight);if(f){const a=G.axes(f.stand).at(-6,-2);bar(ctx,project,point(v.x,v.z),a,.45,.2,'#303a3d')}}
  if(!parked&&v.stage==='Working'&&v.role==='gpu'){const f=O.flights.find(f=>f.id===v.flight);if(f){const a=G.axes(f.stand).at(-3,10);bar(ctx,project,point(v.x,v.z),a,.25,.1,'#bdad4e')}}
  if(!parked&&v.speed>0&&root.AIRPORT_OBSERVATORY.light.dark>.35){for(const x of [-w*.31,w*.31]){const p=tr(x,l*.47,1.1);ctx.fillStyle='#ffefc3';ctx.beginPath();ctx.arc(...p,Math.max(.7,scale*.21),0,Math.PI*2);ctx.fill()}}
  if(selectedVehicle?.id===v.id){ctx.strokeStyle='#e6c553';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,Math.max(8,l*scale*.72),0,Math.PI*2);ctx.stroke()}
@@ -63,7 +63,7 @@ function select(v,t){selectedVehicle=v;updateVehicle(v,t)}
 function clear(){selectedVehicle=null;$('groundVehicleDetails').hidden=true;$('groundVehicleDetails').replaceChildren()}
 function taskHtml(f,t){const s=G.status(f,t);if(!s||s.u<f.on||s.u>f.off+f.departurePath.segments[0].t)return '';const shown=s.tasks.filter(a=>a.status==='active');const pending=s.tasks.filter(a=>a.status==='pending').sort((a,b)=>a.start-b.start);const done=s.tasks.filter(a=>a.status==='done').sort((a,b)=>b.end-a.end);
  const rows=[...shown,...pending.slice(0,3),...done.slice(0,2)];
- return '<section class="turnaround"><div class="eyebrow">LIVE TURNAROUND</div><div class="ground-phase">'+s.phase+'</div><div class="ground-progress"><span style="width:'+Math.round(s.progress*100)+'%"></span></div><div class="ground-summary">'+Math.round(s.progress*100)+'% of scheduled gate time · '+(f.stand.kind==='contact'?'Bridge '+Math.round(s.bridge*100)+'%':f.freight?'Cargo apron':'Remote stand')+'</div>'+rows.map(a=>'<div class="ground-task '+a.status+'"><i></i><span>'+a.label+'</span><small>'+ (a.status==='active'?Math.round(a.progress*100)+'%':a.status==='done'?'Done':O.hhmm(a.start))+'</small></div>').join('')+'</section>'
+ return '<section class="turnaround"><div class="eyebrow">LIVE TURNAROUND</div><div class="ground-phase">'+s.phase+'</div><div class="ground-progress"><span style="width:'+Math.round(s.progress*100)+'%"></span></div><div class="ground-summary">'+Math.round(s.progress*100)+'% of scheduled gate time · '+(s.cargoOpen>.1?'Cargo hatch open · ':'')+(f.stand.kind==='contact'?'Bridge '+Math.round(s.bridge*100)+'%':f.freight?'Cargo apron':'Remote stand')+'</div>'+rows.map(a=>'<div class="ground-task '+a.status+'"><i></i><span>'+a.label+'</span><small>'+ (a.status==='active'?Math.round(a.progress*100)+'%':a.status==='done'?'Done':O.hhmm(a.start))+'</small></div>').join('')+'</section>'
 }
 function init(){const b=$('groundToggle');b.onclick=()=>{visible=!visible;b.classList.toggle('active',visible);b.setAttribute('aria-pressed',String(visible));if(!visible)clear()}}
 root.AIRPORT_GROUND_VIEW={drawBelow,drawAbove,pick,select,clear,taskHtml,init,refresh,get selected(){return selectedVehicle},get visible(){return visible}};
