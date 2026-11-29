@@ -56,6 +56,7 @@ function timeline(f){
  const tasks=[],jobs=[];
  const task=(id,label,start,end)=>{if(end>start)tasks.push({id,label,start,end})};
  const service=(role,action,start,end)=>{if(end<=start)return;const j=localJob(f,role,action,start,end);jobs.push(j);task(role+'-'+action,action,start,end)};
+ if(remote||cargo)service('follow','Stand arrival guidance',a-32,a-8);
  task('chocks','Chocks & safety cones',a+5,a+38);
  service('gpu','Ground power connected',a+55,b-210);
  if(!cargo){
@@ -94,29 +95,40 @@ function phase(p,u){if(u<p.f.on)return 'Arriving';if(u>=p.f.off)return 'Departin
 function bridge(f,u){if(f.stand.kind!=='contact')return 0;return clamp((u-f.on-45)/60)*clamp((f.off-125-u)/65)}
 // Shuttle route: separate outbound/inbound road lanes and a controlled crossing
 // of the main north/south taxiway. One vehicle assignment per trip.
-const blocked=new Set(), crossing=new Set();
+const blocked=new Set(), crossing=new Set(), busSpace=new Map();
 for(const f of O.flights)for(const [path,start] of [[f.arrivalPath,f.approach],[f.departurePath,f.off]])for(const [dt,x,z] of path.samples){
  for(const side of [-1,1])if(Math.abs(x-side*2260)<100)for(const row of [-1,1])if(Math.abs(z-row*225)<110)for(let k=-15;k<=15;k+=5)blocked.add(side+':'+row+':'+mod(Math.round((start+dt+k)/5),DAY/5));
 }
 function shuttlePath(s,trip,returning=false){
- const side=Math.sign(s.x),row=Math.sign(s.z),ax=axes(s),lane=row*(returning?229:221),sx=side*(2000+trip*14),tx=s.x+(returning?-21:21);
- const home=point(sx,row*(248+trip*9)),dest=point(tx,s.z+row*(30+trip*7)),mid=point(tx,lane);
+ const side=Math.sign(s.x),row=Math.sign(s.z),ax=axes(s),lane=row*(returning?229:221),sx=side*(1985+((Number(s.id.slice(1))-1)%4)*22),tx=s.x+17+trip*16;
+ const home=point(sx,row*(248+trip*14)),dest=point(tx,s.z+row*36),mid=point(tx,lane);
  const holdA=point(side*2200,lane),holdB=point(side*2320,lane);
  const p1=returning?[dest,mid,holdB]:[home,point(sx,lane),holdA],p2=returning?[holdB,holdA]:[holdA,holdB],p3=returning?[holdA,point(sx,lane),home]:[holdB,mid,dest];
  return {before:line(p1,kinds.bus.speed),cross:line(p2,5),after:line(p3,kinds.bus.speed),side,row,home,dest};
 }
 function crossingFree(p,t){for(let q=-5;q<=p.cross.time+10;q+=5){const k=p.side+':'+p.row+':'+mod(Math.round((t+q)/5),DAY/5);if(blocked.has(k)||crossing.has(k))return false}return true}
 function reserveCross(p,t){for(let q=-5;q<=p.cross.time+10;q+=5)crossing.add(p.side+':'+p.row+':'+mod(Math.round((t+q)/5),DAY/5))}
-function inbound(s,trip,arrive){const p=shuttlePath(s,trip);let c=Math.floor((arrive-p.after.time-p.cross.time)/5)*5;let tries=0;while(!crossingFree(p,c)&&tries++<240)c-=5;if(!crossingFree(p,c))return null;reserveCross(p,c);return {...p,begin:c-p.before.time,crossAt:c,end:c+p.cross.time+p.after.time}}
-function outbound(s,trip,leave){const p=shuttlePath(s,trip,true);let c=Math.ceil((leave+p.before.time)/5)*5;let tries=0;while(!crossingFree(p,c)&&tries++<240)c+=5;if(!crossingFree(p,c))return null;reserveCross(p,c);return {...p,begin:leave,crossAt:c,end:c+p.cross.time+p.after.time}}
+function leg(p,c){return {...p,begin:c-p.before.time,crossAt:c,end:c+p.cross.time+p.after.time}}
+const busSlot=t=>mod(Math.round(t/2),DAY/2);
+function busSamples(inLeg,outLeg){const samples=[];for(let t=Math.ceil(inLeg.begin/2)*2;t<=outLeg.end;t+=2){const p=t<inLeg.end?drive(inLeg,t):t<outLeg.begin?inLeg.dest:drive(outLeg,t);samples.push([busSlot(t),p.x,p.z]);}return samples}
+function busFree(samples){for(const [k,x,z] of samples){const list=busSpace.get(k);if(list&&list.some(p=>(p[0]-x)**2+(p[1]-z)**2<13*13))return false}return true}
+function reserveBus(samples){for(const [k,x,z] of samples){if(!busSpace.has(k))busSpace.set(k,[]);busSpace.get(k).push([x,z])}}
+function shuttleTrip(s,trip,arrive,leave){
+ const p=shuttlePath(s,trip),q=shuttlePath(s,trip,true);
+ const start=Math.floor((arrive-p.after.time-p.cross.time)/5)*5;
+ for(let shift=0;shift<=360;shift+=5){const c=start-shift;if(!crossingFree(p,c))continue;const inLeg=leg(p,c);
+  let d=Math.ceil((Math.max(leave,inLeg.end+80)+q.before.time)/5)*5;
+  for(let wait=0;wait<=360;wait+=5){const e=d+wait;if(!crossingFree(q,e))continue;const outLeg=leg(q,e),samples=busSamples(inLeg,outLeg);if(!busFree(samples))continue;reserveCross(p,c);reserveCross(q,e);reserveBus(samples);return {inLeg,outLeg}}
+ }return null;
+}
 function drive(p,u){if(u<p.crossAt){const dt=u-p.begin;if(dt>=p.before.time)return {...p.before.at(p.before.time),speed:0,waiting:true};return p.before.at(dt)}if(u<p.crossAt+p.cross.time)return p.cross.at(u-p.crossAt);return p.after.at(u-p.crossAt-p.cross.time)}
 const shuttles=[];
 for(const p of [...plans.values()].sort((a,b)=>a.f.on-b.f.on))if(p.f.stand.kind==='remote'){
  const f=p.f,count=Math.ceil(f.pax/85);
  for(const [purpose,start,end] of [['Arriving passengers',f.on+110,p.debEnd],['Departing passengers',p.boardStart,p.boardEnd]])for(let i=0;i<count;i++){
   const arrival=start+(purpose.startsWith('Departing')?i*80:i*55),leave=Math.max(arrival+90,Math.min(end-10,arrival+125));
-  const inLeg=inbound(f.stand,i,arrival),outLeg=outbound(f.stand,i,leave);
-  if(inLeg&&outLeg)shuttles.push({id:f.gate+'-BUS-'+(i+1),role:'bus',flight:f.id,gate:f.gate,purpose,inLeg,outLeg,start:inLeg.begin,end:outLeg.end,workStart:inLeg.end,workEnd:outLeg.begin,capacity:Math.min(85,f.pax-i*85)});
+  const trip=shuttleTrip(f.stand,i,arrival,leave);
+  if(trip){const {inLeg,outLeg}=trip;shuttles.push({id:f.gate+'-BUS-'+(i+1),role:'bus',flight:f.id,gate:f.gate,purpose,inLeg,outLeg,start:inLeg.begin,end:outLeg.end,workStart:inLeg.end,workEnd:outLeg.begin,capacity:Math.min(85,f.pax-i*85)});}
  }
 }
 function busAt(j,u){if(u<j.start||u>j.end)return null;let p,stage;
