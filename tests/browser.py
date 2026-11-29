@@ -52,6 +52,34 @@ with sync_playwright() as p:
  page.locator('#reset').click()
  assert page.locator('#groundVehicleDetails').is_hidden()
  assert not errors,errors
+ assert page.locator('#cameraMode option').count()==8
+ page.locator('#cameraMode').select_option('north')
+ assert page.evaluate('AIRPORT_APP.camera.z')==-1200
+ page.locator('#lightMode').select_option('night')
+ assert page.evaluate('AIRPORT_APP.observatory.light.dark')==1
+ assert 'Night preview' in page.locator('#lightStatus').inner_text()
+ assert page.locator('#scene').evaluate('(e)=>parseFloat(e.style.filter.match(/brightness\\(([^)]+)/)[1])')<.35
+ page.locator('#lightMode').select_option('day')
+ assert page.evaluate('AIRPORT_APP.observatory.light.daylight')==1
+ page.locator('#cameraMode').select_option('west')
+ if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-day.png'))
+ page.locator('#lightMode').select_option('night')
+ page.wait_for_timeout(800)
+ if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-night.png'))
+ page.locator('#lightMode').select_option('auto')
+ page.locator('#flightSearch').fill('A380')
+ assert page.locator('#searchResults .search-result').count()>0
+ page.locator('#searchResults .search-result').first.click()
+ assert page.locator('#flightDetails').is_visible()
+ assert 'A380' in page.locator('#detailText').inner_text()
+ assert page.locator('#todayRoutes').inner_text()=='60'
+ assert page.locator('#todayAirlines').inner_text()=='46'
+ page.locator('#cinema').click();assert page.evaluate('AIRPORT_APP.observatory.cinema')
+ page.locator('#cinema').click();assert not page.evaluate('AIRPORT_APP.observatory.cinema')
+ page.locator('#ambient').click();assert page.locator('aside').is_hidden()
+ page.locator('#ambientExit').click();assert page.locator('aside').is_visible()
+ page.locator('#reset').click()
+ assert not errors,errors
  page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(250);page.locator('#reset').click();assert page.locator('#scene').is_visible();assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
  assert not errors,errors
  print('Browser checks passed: renderer, stats, zoom, views, stand selection, reset, real-time clock, responsive layout, no page errors.')

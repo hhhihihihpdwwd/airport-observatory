@@ -4,12 +4,13 @@ const O=root.AIRPORT_OPS,colors={LH:'#263d79',KL:'#2aa5d2',AF:'#27386c',BA:'#274
 const $=id=>document.getElementById(id);
 let kind='arr',selection=null,follow=false,boardTick=-1,detailTick=-1,rows=[],current=[];
 function polygon(ctx,points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=.65;ctx.stroke();}}
-function aircraft(ctx,project,camera,p,selected){
+function aircraft(ctx,project,camera,p,selected,t){
  const f=p.f,[length,span]=O.types[f.type], [sx,sy]=project(p.x,p.z,p.y),[gx,gy]=project(p.x,p.z,0);
  const scale=Math.max(camera.scale,8/length),theta=p.heading*Math.PI/180,si=Math.sin(theta),co=Math.cos(theta),tilt=Math.cos(camera.angle);
  const tr=(x,y)=>[sx+(x*co+y*si)*scale,sy+(x*si-y*co)*scale*tilt];
  const shape=(points,c,st)=>polygon(ctx,points.map(([x,y])=>tr(x,y)),c,st);
  const wide=span>40,prop=f.type==='Q400',big=f.type==='A380'||f.type.startsWith('B747'),l=length/2,w=span/2,body=wide?4.2:2.6,tail=colors[f.code]||'#365b7a';
+ if(camera.scale>=.25){root.AIRPORT_AIRFRAMES.render(ctx,project,camera,p,tail,root.AIRPORT_OBSERVATORY.light,t);if(selected){ctx.strokeStyle='#b8f5d0';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,Math.max(12,span*scale*.63),0,Math.PI*2);ctx.stroke()}}else{
  if(p.y>1){ctx.fillStyle='#13211965';ctx.beginPath();ctx.ellipse(gx,gy,Math.max(3,span*camera.scale*.3),Math.max(2,length*camera.scale*.12),0,0,Math.PI*2);ctx.fill();}
  if(selected){ctx.strokeStyle='#b8f5d0';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,Math.max(12,span*scale*.63),0,Math.PI*2);ctx.stroke()}
  const sweep=prop?0:span*.22,rootY=length*.10;
@@ -19,9 +20,10 @@ function aircraft(ctx,project,camera,p,selected){
  shape([[0,l],[-body,l-6],[-body,-l+8],[0,-l],[body,-l+8],[body,l-6]],f.code==='KL'?'#65c3e6':f.code==='D0'?'#f0d846':'#f5f5ee','#576267');
  shape([[-body,-l+12],[body,-l+12],[body*.6,-l+3],[0,-l],[-body*.6,-l+3]],tail);
  if(scale>.24){shape([[-body*.7,l-6],[body*.7,l-6],[body*.65,l-9],[-body*.65,l-9]],'#354650');const a=tr(-w,rootY-sweep),b=tr(w,rootY-sweep);ctx.fillStyle='#f46c6c';ctx.fillRect(a[0]-1,a[1]-1,2,2);ctx.fillStyle='#7bec9c';ctx.fillRect(b[0]-1,b[1]-1,2,2);}
+ }
  if(selected||camera.scale>.5&&p.state!=='At gate'){ctx.font='600 10px system-ui';ctx.textAlign='center';ctx.textBaseline='top';const text=p.flight+' · '+Math.round(p.speed)+' km/h';const width=ctx.measureText(text).width+8;ctx.fillStyle='#142024e6';ctx.fillRect(sx-width/2,sy+Math.max(9,length*scale*.6),width,15);ctx.fillStyle='#f2e5ad';ctx.fillText(text,sx,sy+Math.max(10,length*scale*.6)+2)}
 }
-function draw(ctx,project,camera,w,h,t){current=O.active(t);for(const p of current.slice().sort((a,b)=>a.y-b.y)){const [x,y]=project(p.x,p.z,p.y);if(x>-100&&x<w+100&&y>-100&&y<h+100)aircraft(ctx,project,camera,p,selection?.id===p.f.id)}}
+function draw(ctx,project,camera,w,h,t){current=O.active(t);for(const p of current.slice().sort((a,b)=>a.y-b.y)){const [x,y]=project(p.x,p.z,p.y);if(x>-100&&x<w+100&&y>-100&&y<h+100)aircraft(ctx,project,camera,p,selection?.id===p.f.id,t)}}
 function selectedPosition(t){if(!selection)return null;return O.state(selection,t)}
 function pick(x,y,project,camera,t){let best=null,dist=Infinity;for(const p of O.active(t)){const [sx,sy]=project(p.x,p.z,p.y),d=Math.hypot(sx-x,sy-y);if(d<Math.max(6,O.types[p.f.type][1]*camera.scale*.45)&&d<dist){best=p;dist=d}}return best}
 function setSelected(f,mode,t,focus){selection=f;follow=!!focus;detailTick=-1;boardTick=-1;updateDetails(t,mode);return selectedPosition(t)}
@@ -32,7 +34,7 @@ function updateDetails(t,mode){if(!selection)return;if(mode)selectedKind=mode;co
  const from=direction==='arr'?f.iata:'NHA',to=direction==='arr'?'NHA':f.iata,fromCity=direction==='arr'?f.city:'Nordhaven',toCity=direction==='arr'?'Nordhaven':f.city;
  $('detailTitle').textContent=direction==='arr'?f.arrival:f.departure;
  $('detailText').textContent=f.airline+' · '+f.type+' · Simulated flight';
- const data=[['Ground speed',p?Math.round(p.speed)+' km/h':'—'],['Altitude AGL',p?Math.round(p.y)+' m':'—'],['Heading',p?Math.round(p.heading)+'°':'—'],['Gate',f.gate],['Passengers',f.freight?'Cargo only':f.pax+' / '+f.capacity],['Cargo',f.cargo+' t'],['Runway',f.runway],['Aircraft ID',f.id],['Gate arrival',O.hhmm(f.on)],['Gate departure',O.hhmm(f.off)]];
+ const data=[['Ground speed',p?Math.round(p.speed)+' km/h':'—'],['Altitude AGL',p?Math.round(p.y)+' m':'—'],['Heading',p?Math.round(p.heading)+'°':'—'],['Gate',f.gate],['Passengers',f.freight?'Cargo only':f.pax+' / '+f.capacity],['Cargo',f.cargo+' t'],['Runway',f.runway],['Aircraft ID',f.id],['Model family',root.AIRPORT_VISUAL.models[f.type].family],['Gate arrival',O.hhmm(f.on)],['Gate departure',O.hhmm(f.off)]];
  const el=$('flightDetails');el.hidden=false;el.innerHTML='<div class="flight-route"><div>'+from+'<small>'+fromCity+'</small></div><i>→</i><div>'+to+'<small>'+toCity+'</small></div></div><div class="flight-state">'+(p?p.state:'Scheduled · not currently on map')+'</div><div class="flight-grid">'+data.map(([k,v])=>'<div><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+root.AIRPORT_GROUND_VIEW.taskHtml(f,t)+'<button id="followFlight" '+(!p?'disabled':'')+'>'+(follow?'Stop following':'Follow aircraft')+'</button>';
  $('followFlight').onclick=()=>{follow=!follow;detailTick=-1;if(follow&&p)root.AIRPORT_APP.focusAircraft(p);updateDetails(t)};
 }

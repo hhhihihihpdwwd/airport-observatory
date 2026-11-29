@@ -18,7 +18,7 @@ function sun(date=new Date()){
  const length=1/Math.tan(Math.max(5,elevation)*rad);
  return {elevation,azimuth,daylight,dark,shadowX:-Math.sin(azimuth*rad)*length,shadowZ:Math.cos(azimuth*rad)*length,label:elevation>8?'Daylight':elevation>-.833?'Golden hour':elevation>-7?'Twilight':'Night'};
 }
-const dayOverride={elevation:42,azimuth:145,daylight:1,dark:0,shadowX:-.64,shadowZ:.91,label:'Daylight preview'};
+const dayOverride={elevation:42,azimuth:145,daylight:1,dark:0,shadowX:-.64,shadowZ:-.91,label:'Daylight preview'};
 const nightOverride={elevation:-20,azimuth:0,daylight:0,dark:1,shadowX:0,shadowZ:0,label:'Night preview'};
 const models={
  A319:{family:'A320',body:3.95,engines:2,wing:.29,tip:'fence'},A320:{family:'A320',body:3.95,engines:2,wing:.29,tip:'fence'},A321:{family:'A320',body:3.95,engines:2,wing:.29,tip:'sharklet'},
