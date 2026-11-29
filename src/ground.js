@@ -100,8 +100,8 @@ for(const f of O.flights)for(const [path,start] of [[f.arrivalPath,f.approach],[
  for(const side of [-1,1])if(Math.abs(x-side*2260)<100)for(const row of [-1,1])if(Math.abs(z-row*225)<110)for(let k=-15;k<=15;k+=5)blocked.add(side+':'+row+':'+mod(Math.round((start+dt+k)/5),DAY/5));
 }
 function shuttlePath(s,trip,returning=false){
- const side=Math.sign(s.x),row=Math.sign(s.z),ax=axes(s),lane=row*(returning?229:221),sx=side*(1985+((Number(s.id.slice(1))-1)%4)*22),tx=s.x+17+trip*16;
- const home=point(sx,row*(248+trip*14)),dest=point(tx,s.z+row*36),mid=point(tx,lane);
+ const side=Math.sign(s.x),row=Math.sign(s.z),ax=axes(s),lane=row*(returning?229:221),sx=side*(1985+((Number(s.id.slice(1))-1)%4)*22),tx=s.x-18+trip*18;
+ const home=point(sx,row*(248+trip*14)),dest=point(tx,s.z+row*58),mid=point(tx,lane);
  const holdA=point(side*2200,lane),holdB=point(side*2320,lane);
  const p1=returning?[dest,mid,holdB]:[home,point(sx,lane),holdA],p2=returning?[holdB,holdA]:[holdA,holdB],p3=returning?[holdA,point(sx,lane),home]:[holdB,mid,dest];
  return {before:line(p1,kinds.bus.speed),cross:line(p2,5),after:line(p3,kinds.bus.speed),side,row,home,dest};
@@ -116,9 +116,9 @@ function reserveBus(samples){for(const [k,x,z] of samples){if(!busSpace.has(k))b
 function shuttleTrip(s,trip,arrive,leave){
  const p=shuttlePath(s,trip),q=shuttlePath(s,trip,true);
  const start=Math.floor((arrive-p.after.time-p.cross.time)/5)*5;
- for(let shift=0;shift<=360;shift+=5){const c=start-shift;if(!crossingFree(p,c))continue;const inLeg=leg(p,c);
+ for(let shift=0;shift<=600;shift+=5){const c=start-shift;if(!crossingFree(p,c))continue;const inLeg=leg(p,c);
   let d=Math.ceil((Math.max(leave,inLeg.end+80)+q.before.time)/5)*5;
-  for(let wait=0;wait<=360;wait+=5){const e=d+wait;if(!crossingFree(q,e))continue;const outLeg=leg(q,e),samples=busSamples(inLeg,outLeg);if(!busFree(samples))continue;reserveCross(p,c);reserveCross(q,e);reserveBus(samples);return {inLeg,outLeg}}
+  for(let wait=0;wait<=600;wait+=5){const e=d+wait;if(!crossingFree(q,e))continue;const outLeg=leg(q,e),samples=busSamples(inLeg,outLeg);if(!busFree(samples))continue;reserveCross(p,c);reserveCross(q,e);reserveBus(samples);return {inLeg,outLeg}}
  }return null;
 }
 function drive(p,u){if(u<p.crossAt){const dt=u-p.begin;if(dt>=p.before.time)return {...p.before.at(p.before.time),speed:0,waiting:true};return p.before.at(dt)}if(u<p.crossAt+p.cross.time)return p.cross.at(u-p.crossAt);return p.after.at(u-p.crossAt-p.cross.time)}
