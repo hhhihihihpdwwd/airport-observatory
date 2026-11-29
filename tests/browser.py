@@ -102,6 +102,30 @@ with sync_playwright() as p:
  assert page.locator('aside').is_visible()
  page.locator('#reset').click()
  assert not errors,errors
+ # Orbit controls and exact ground picking after rotation.
+ page.locator('#pitch').fill('67')
+ page.locator('#yaw').fill('115')
+ page.wait_for_timeout(300)
+ assert page.evaluate('Math.abs(AIRPORT_APP.camera.angle*180/Math.PI-67)<.1')
+ assert page.evaluate('Math.abs(AIRPORT_APP.camera.yaw*180/Math.PI-115)<.1')
+ assert page.evaluate("()=>{const a=AIRPORT_APP,c=a.camera,p=a.project(c.x+12,c.z+20),q=a.inverse(...p);return Math.hypot(q[0]-c.x-12,q[1]-c.z-20)<.001}")
+ page.locator('#reset').click()
+ assert page.evaluate('AIRPORT_APP.camera.angle===0&&AIRPORT_APP.camera.yaw===0')
+ page.locator('#orbitMode').click()
+ assert page.locator('#orbitMode').get_attribute('aria-pressed')=='true'
+ rect=page.locator('#scene').bounding_box()
+ x=rect['x']+rect['width']*.45;y=rect['y']+rect['height']*.43
+ page.mouse.move(x,y);page.mouse.down();page.mouse.move(x+90,y+45,steps=6);page.mouse.up()
+ assert page.evaluate('Math.abs(AIRPORT_APP.camera.yaw)>.2')
+ page.locator('#reset').click()
+ page.evaluate("()=>{const a=AIRPORT_APP,p=a.operations.active(a.operations.localSeconds()).find(p=>p.state==='At gate')||a.operations.active(a.operations.localSeconds())[0];if(p){a.selectFlight(p.f,'arr',true);a.camera.scale=5;a.orbit(.8,1.05)}}")
+ page.locator('#lightMode').select_option('day')
+ page.wait_for_timeout(700)
+ assert page.evaluate("()=>AIRPORT_APP.rendererMode.includes('WebGL')&&AIRPORT_APP.drawnModels.aircraft>0"), page.evaluate("()=>[AIRPORT_APP.rendererMode,AIRPORT_APP.drawnModels]")
+ if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-true-3d.png'))
+ page.locator('#pitch').fill('0');page.locator('#yaw').fill('0');page.wait_for_timeout(300)
+ if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-aircraft-top.png'))
+ assert not errors,errors
  # Explicit fallback renderer smoke test, with a second independent browser page.
  fallback=b.new_page(viewport={'width':1024,'height':768})
  fallback_errors=[];fallback.on('pageerror',lambda e:fallback_errors.append(str(e)))
@@ -113,6 +137,8 @@ with sync_playwright() as p:
  assert 'Canvas' in fallback.evaluate('AIRPORT_APP.rendererMode')
  fallback.locator('#lightMode').select_option('night')
  fallback.locator('#cameraMode').select_option('west')
+ fallback.locator('#pitch').fill('55')
+ fallback.locator('#yaw').fill('90')
  fallback.wait_for_timeout(500)
  assert fallback.locator('#error').is_hidden()
  assert fallback.locator('#dailyCount').inner_text()=='802'

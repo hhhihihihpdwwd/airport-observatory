@@ -74,6 +74,11 @@ jobs:
             done
             test "$ok" = 1
           done
+          node scripts/build.cjs
+          for file in dist/models/*.glb dist/models/manifest.json dist/models/index.html; do
+            curl --fail --silent --show-error --location --retry 3 "$base/${file#dist/}?revision=${GITHUB_SHA}" -o /tmp/airport-live-model
+            cmp -s "$file" /tmp/airport-live-model
+          done
 
       - uses: actions/setup-python@v5
         with:
