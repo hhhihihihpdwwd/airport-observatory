@@ -37,7 +37,7 @@ function updateDetails(t,mode){if(!selection)return;if(mode)selectedKind=mode;co
  $('followFlight').onclick=()=>{follow=!follow;detailTick=-1;if(follow&&p)root.AIRPORT_APP.focusAircraft(p);updateDetails(t)};
 }
 function updateBoard(t){const tick=Math.floor(t);if(tick===boardTick)return;boardTick=tick;const active=O.active(t);$('activeCount').textContent=active.length;$('movingCount').textContent=active.filter(p=>p.speed>0).length;$('dailyCount').textContent=O.flights.length*2;
- rows=O.board(t,kind,14);const panel=$('flightBoard'),focused=document.activeElement?.dataset?.flightKey;
+ rows=O.board(t,kind,14).map(r=>({...r,status:root.AIRPORT_GROUND.boardStatus(r,t)}));const panel=$('flightBoard'),focused=document.activeElement?.dataset?.flightKey;
  panel.innerHTML='<div class="board-header"><span>TIME</span><span>FLIGHT</span><span>'+(kind==='arr'?'FROM':'TO')+'</span><span>GATE</span><span>STATUS</span></div>'+rows.map(r=>'<button class="board-row'+(selection?.id===r.f.id?' selected':'')+'" data-flight-key="'+r.f.id+'" title="'+r.f.city+' · '+r.f.airline+'"><span class="time">'+O.hhmm(r.time)+'</span><span class="flight">'+(kind==='arr'?r.f.arrival:r.f.departure)+'</span><span class="city">'+r.f.city+'</span><span class="gate">'+r.f.gate+'</span><span class="status '+(['Landed','At gate','Approach','Boarding','Taxiing','Pushback','Airborne'].includes(r.status)?'live':'')+'">'+r.status+'</span></button>').join('');
  if(focused)panel.querySelector('[data-flight-key="'+focused+'"]')?.focus({preventScroll:true});
  if(selection&&tick!==detailTick){detailTick=tick;updateDetails(t)}

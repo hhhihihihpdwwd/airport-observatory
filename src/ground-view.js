@@ -25,8 +25,8 @@ function people(ctx,project,camera,entry,t){
  const servicing=s.active.filter(x=>!['chocks','clear','board','deboard','bridge','stairs','disconnect','final','pushprep','push'].includes(x.id));
  for(let i=0;i<Math.min(5,servicing.length);i++){const angle=(i*1.7+t*.035);let c=ax.at((i%2?1:-1)*(10+i*2)+Math.sin(angle)*2,(i-2)*len*.12+Math.cos(angle)*2);crew(ctx,project,camera,c.x,c.z)}
  const passenger=s.active.find(x=>x.id==='board'||x.id==='deboard');if(passenger&&f.stand.kind==='remote'){
- const a=G.location(f.stand,f.type,'stairs').target;
- for(let i=0;i<8;i++){const bus=point(f.stand.x-18+(i%3)*18,f.stand.z+ax.nose*58),q=((t*.065+i*.137)%1),c=mix(a,bus,passenger.id==='board'?1-q:q);dot(ctx,project,c.x,c.z,Math.max(.65,scale*.36),['#3d5263','#d6d3c4','#8d5c61','#4c7b80'][i%4],1)}
+ const a=G.location(f.stand,f.type,'stairs').target,buses=cache.filter(v=>v.role==='bus'&&v.gate===f.gate&&v.stage==='Passenger transfer'&&v.action===(passenger.id==='board'?'Departing passengers':'Arriving passengers'));if(!buses.length)return;
+ for(let i=0;i<8;i++){const bus=buses[i%buses.length],q=((t*.065+i*.137)%1),c=mix(a,bus,passenger.id==='board'?1-q:q);dot(ctx,project,c.x,c.z,Math.max(.65,scale*.36),['#3d5263','#d6d3c4','#8d5c61','#4c7b80'][i%4],1)}
  }else if(passenger&&f.stand.kind==='contact'&&s.bridge>.9){
   const a=ax.at(15,len*.31),b=point(f.stand.x+13,f.stand.pierZ+f.stand.side*45);
   // Only a few apron agents are visible; passengers use the enclosed bridge.

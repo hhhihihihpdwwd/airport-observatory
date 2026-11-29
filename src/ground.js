@@ -128,12 +128,12 @@ for(const p of [...plans.values()].sort((a,b)=>a.f.on-b.f.on))if(p.f.stand.kind=
  for(const [purpose,start,end] of [['Arriving passengers',f.on+110,p.debEnd],['Departing passengers',p.boardStart,p.boardEnd]])for(let i=0;i<count;i++){
   const arrival=start+(purpose.startsWith('Departing')?i*80:i*55),leave=Math.max(arrival+90,Math.min(end-10,arrival+125));
   const trip=shuttleTrip(f.stand,i,arrival,leave);
-  if(trip){const {inLeg,outLeg}=trip;shuttles.push({id:f.gate+'-BUS-'+(i+1),role:'bus',flight:f.id,gate:f.gate,purpose,inLeg,outLeg,start:inLeg.begin,end:outLeg.end,workStart:inLeg.end,workEnd:outLeg.begin,capacity:Math.min(85,f.pax-i*85)});}
+  if(trip){const {inLeg,outLeg}=trip;shuttles.push({id:f.gate+'-BUS-'+(i+1),role:'bus',flight:f.id,gate:f.gate,purpose,inLeg,outLeg,start:inLeg.begin,end:outLeg.end,workStart:arrival,workEnd:leave,capacity:Math.min(85,f.pax-i*85)});}
  }
 }
 function busAt(j,u){if(u<j.start||u>j.end)return null;let p,stage;
  if(u<j.inLeg.end){p=drive(j.inLeg,u);stage=p.waiting?'Holding at crossing':'En route'}
- else if(u<j.outLeg.begin){p={...j.inLeg.dest,heading:Math.sign(j.inLeg.dest.x)>0?270:90,speed:0};stage='Passenger transfer'}
+ else if(u<j.outLeg.begin){p={...j.inLeg.dest,heading:Math.sign(j.inLeg.dest.x)>0?270:90,speed:0};stage=u<j.workStart?'Waiting at stand':u<j.workEnd?'Passenger transfer':'Ready to depart'}
  else{p=drive(j.outLeg,u);stage=p.waiting?'Holding at crossing':'Returning'}
  return {...p,id:j.id,role:'bus',action:j.purpose,flight:j.flight,gate:j.gate,stage,pax:stage==='Passenger transfer'?j.capacity:0};
 }
@@ -155,11 +155,12 @@ function vehicles(t){
 function status(f,t){const p=plans.get(f.id);const s=O.state(f,t);if(!s||!p)return null;const u=t-s.shift;const ts=p.tasks.map(task=>({...task,status:u<task.start?'pending':u>=task.end?'done':'active',progress:clamp((u-task.start)/(task.end-task.start))}));
  return {phase:phase(p,u),u,bridge:bridge(f,u),chocks:u>=f.on+18&&u<f.off-45,cones:u>=f.on+30&&u<f.off-55,stairs:f.stand.kind==='remote'&&u>=f.on+105&&u<f.off-190,tasks:ts,progress:clamp((u-f.on)/(f.off-f.on)),deboard:clamp((u-(f.on+110))/(p.debEnd-f.on-110)),board:clamp((u-p.boardStart)/(p.boardEnd-p.boardStart)),active:ts.filter(x=>x.status==='active')};
 }
+function boardStatus(row,t){if(row.kind!=='dep')return row.status;const f=row.f,u=t-row.shift,p=plans.get(f.id);if(!p||u>=f.off)return row.status;if(u<f.on)return 'On time';if(f.freight){if(p.tasks.some(a=>a.id==='loader-Cargo loading'&&u>=a.start&&u<a.end))return 'Loading';return u>=p.boardEnd?'Gate closed':'On time'}return u>=p.boardEnd?'Gate closed':u>=p.boardStart?'Boarding':'On time'}
 function activeStands(t){return O.active(t).filter(p=>p.state==='At gate').map(p=>({p,status:status(p.f,t)}))}
 // A distributed apron fleet has a persistent parking position per unit.
 const parking=new Map();
 for(const j of jobs)if(!parking.has(j.id))parking.set(j.id,{...j.base,id:j.id,role:j.role,gate:j.gate,action:'Available for dispatch',stage:'Parked',heading:90,speed:0});
 for(const j of shuttles)if(!parking.has(j.id))parking.set(j.id,{...j.inLeg.home,id:j.id,role:'bus',gate:j.gate,action:'At terminal bus bay',stage:'Parked',heading:90,speed:0});
 function staged(active){const ids=new Set(active.map(v=>v.id));return [...parking.values()].filter(v=>!ids.has(v.id))}
-return {kinds,plans,jobs,shuttles,axes,location,line,bridge,status,activeStands,vehicles,vehicleAt,busAt,blocked,crossing,localTime,shuttlePath,parking,staged};
+return {kinds,plans,jobs,shuttles,axes,location,line,bridge,status,activeStands,vehicles,vehicleAt,busAt,blocked,crossing,localTime,shuttlePath,parking,staged,boardStatus};
 });
