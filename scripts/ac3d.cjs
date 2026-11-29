@@ -33,7 +33,7 @@ function parse(text){
  while(peek().startsWith('OBJECT '))obj();
  if(!objects.length)throw Error('No polygon objects');return {objects,materials}
 }
-const bounds=pts=>[0,1,2].map(i=>[Math.min(...pts.map(p=>p[i])),Math.max(...pts.map(p=>p[i]))]);
+const bounds=pts=>{const b=[[Infinity,-Infinity],[Infinity,-Infinity],[Infinity,-Infinity]];for(const p of pts)for(let i=0;i<3;i++){b[i][0]=Math.min(b[i][0],p[i]);b[i][1]=Math.max(b[i][1],p[i])}return b};
 function convert(parsed,L,S,opts={}){
  const pts=parsed.objects.flatMap(o=>o.verts);if(pts.length>150000)throw Error('Unexpectedly large exterior');const b=bounds(pts),size=b.map(x=>x[1]-x[0]);
  // AC3D uses Y up; FlightGear longitudinal axis is X. Verify against wingspan.
@@ -42,7 +42,7 @@ function convert(parsed,L,S,opts={}){
  const high=pts.filter(p=>p[1]>b[1][0]+size[1]*.83);const aft=high.reduce((n,p)=>n+p[long],0)/(high.length||1);
  const nose=opts.noseSign??(aft>mid?-1:1);if(Math.abs(aft-mid)<size[long]*.10&&!opts.noseSign)throw Error('Cannot determine nose from vertical tail');
  // Right-handed local frame consistent with simulation, nose +forward.
- const right=long===0?-nose:nose;
+ const right=long===0?nose:-nose;
  const sx=S/size[side],sl=L/size[long],sy=(sx+sl)/2,originY=b[1][0],at=p=>[(p[side]-spanMid)*right*sx,(p[1]-originY)*sy,(p[long]-mid)*nose*sl];
  const groups=new Map(),normal=(a,b,c)=>{const u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]),n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...n)||1;return n.map(v=>v/l)};
  for(const o of parsed.objects){const key=o.tex+'|'+o.gear;if(!groups.has(key))groups.set(key,{texture:o.tex,gear:o.gear,data:[]});const out=groups.get(key).data;
