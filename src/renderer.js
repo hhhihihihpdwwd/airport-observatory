@@ -26,12 +26,22 @@ function world(){
  if(s.kind==='contact'){const b=s.side;box(s.x+13,s.pierZ+b*39,9,14,5,'#b4c3bf',5);box(s.x+13,s.pierZ+b*47,8,8,5,'#a7b5b4',5);box(s.x+13,s.pierZ+b*48,2.5,2.5,5,'#6a7777')}
  }
  for(const b of W.buildings){rect(b.x+9,b.z+11,b.w+10,b.d+10,.4,'#626b63');box(b.x,b.z,b.w,b.d,b.h,b.type==='pier'?'#aab9ba':b.type==='cargo'?'#909d9c':'#a0aeac');if(b.type==='pier'){box(b.x,b.z,b.w-12,9,1.7,'#c8d1cc',b.h);for(let x=b.x-b.w/2+38;x<b.x+b.w/2;x+=62){box(x,b.z,31,17,1.2,'#778d92',b.h+.1);for(let side of [-1,1])box(x,b.z+side*(b.d/2+.2),40,.8,4,'#526d75',b.h-7)}}else if(b.type==='tower'){box(b.x,b.z,52,52,10,'#78929a',b.h);box(b.x,b.z,56,56,2,'#cad2ce',b.h+10)}else{for(let x=b.x-b.w/2+24;x<b.x+b.w/2-10;x+=45)box(x,b.z,19,12,2,'#78898c',b.h);}}
+ // Roof equipment, glazing mullions, painted apron lanes and runway rubber.
+ for(const b of W.buildings){if(b.type==='pier'){
+  for(let x=b.x-b.w/2+18;x<b.x+b.w/2-12;x+=12){rect(x,b.z,0.65,b.d-5,b.h+.02,'#859797');for(let s of [-1,1])box(x,b.z+s*(b.d/2+.5),.65,.5,5.5,'#c1ceca',b.h-7);}
+  for(let x=b.x-b.w/2+70;x<b.x+b.w/2-50;x+=145){box(x,b.z-13,13,9,2.4,'#a9b5b2',b.h);box(x+14,b.z-13,8,7,2.0,'#78898a',b.h);rect(x,b.z+15,24,9,b.h+.04,'#69838b');}
+ }else if(b.type==='hangar'){for(let x=b.x-b.w/2+12;x<b.x+b.w/2;x+=16)rect(x,b.z,.9,b.d-5,b.h+.03,'#778686');}}
+ for(const r of W.runways){for(let side of [-1,1])for(let i=0;i<78;i++){let x=side*(1420+rand()*380),z=r.z+(rand()-.5)*18;rect(x,z,10+rand()*34,.4+rand()*1.7,.275,[.15+rand()*.035,.18,.18]);}}
+ for(const s of W.stands){const nose=Math.sign(s.z-s.taxiZ);for(const off of [-1,1]){const x=s.x+off*47;dashed(x,s.z+nose*36,x,s.z+nose*75,.75,.38,'#d3d5c9',3.5,2.5);}
+  for(let k=0;k<6;k++){let x=s.x-30+k*12;rect(x,s.z+nose*92,6,.7,.39,'#c4c6b8');}
+  for(let i=0;i<7;i++){const x=s.x+(rand()-.5)*7,z=s.z+(rand()-.5)*12;rect(x,z,1.7+rand()*2,.45,.37,'#777c73');}
+ }
  // Staging lots, service buildings, perimeter vegetation.
  for(let side of [-1,1])for(let i=0;i<14;i++){let x=side*(3150+rand()*170),z=-1300+i*195;box(x,z,9,9,11,'#465b41');}
 }
 world();
-const vs=`attribute vec3 aPos;attribute vec3 aColor;uniform vec2 center;uniform vec2 viewport;uniform float scale;uniform float angle;varying vec3 vColor;void main(){float x=aPos.x-center.x;float z=aPos.z-center.y;float y=aPos.y;float c=cos(angle);float s=sin(angle);float sy=z*c-y*s;float depth=-(y*c+z*s)/12000.0;gl_Position=vec4(x*scale*2.0/viewport.x,-sy*scale*2.0/viewport.y,depth,1.0);vColor=aColor;}`;
-const fs=`precision mediump float;varying vec3 vColor;void main(){gl_FragColor=vec4(vColor,1.0);}`;
+const vs=`attribute vec3 aPos;attribute vec3 aColor;uniform vec2 center;uniform vec2 viewport;uniform float scale;uniform float angle;varying vec3 vColor;varying vec3 vWorld;void main(){vWorld=aPos;float x=aPos.x-center.x;float z=aPos.z-center.y;float y=aPos.y;float c=cos(angle);float s=sin(angle);float sy=z*c-y*s;float depth=-(y*c+z*s)/12000.0;gl_Position=vec4(x*scale*2.0/viewport.x,-sy*scale*2.0/viewport.y,depth,1.0);vColor=aColor;}`;
+const fs=`precision highp float;varying vec3 vColor;varying vec3 vWorld;uniform float scale;float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}void main(){vec2 p=vWorld.xz;float fine=hash(floor(p*1.6))-.5;float coarse=hash(floor(p/7.0))-.5;float grain=(fine*.075+coarse*.045)*smoothstep(.10,.65,scale);vec3 c=vColor*(1.0+grain);gl_FragColor=vec4(c,1.0);}`;
 class AirportRenderer{
  constructor(canvas){this.canvas=canvas;const gl=this.gl=canvas.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:true});if(!gl)throw Error('WebGL unavailable');const shader=(type,source)=>{let sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh};const p=this.program=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,vs));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));gl.useProgram(p);let buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);for(const [attr,off] of [['aPos',0],['aColor',12]]){let a=gl.getAttribLocation(p,attr);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,off)}this.uniform={};for(const k of ['center','viewport','scale','angle'])this.uniform[k]=gl.getUniformLocation(p,k);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(.32,.39,.29,1);}
  render(c,w,h,dpr){const gl=this.gl;gl.viewport(0,0,this.canvas.width,this.canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform2f(this.uniform.center,c.x,c.z);gl.uniform2f(this.uniform.viewport,w,h);gl.uniform1f(this.uniform.scale,c.scale);gl.uniform1f(this.uniform.angle,c.angle);gl.drawArrays(gl.TRIANGLES,0,data.length/6)}
