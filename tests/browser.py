@@ -52,7 +52,7 @@ with sync_playwright() as p:
  page.locator('#reset').click()
  assert page.locator('#groundVehicleDetails').is_hidden()
  assert not errors,errors
- assert page.locator('#cameraMode option').count()==8
+ assert page.locator('#cameraMode option').count()==9
  page.locator('#cameraMode').select_option('north')
  assert page.evaluate('AIRPORT_APP.camera.z')==-1200
  page.locator('#lightMode').select_option('night')

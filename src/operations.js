@@ -140,9 +140,16 @@ function state(f,t){let shift=occurrence(f,t),u=t-shift;if(u<f.approach||u>f.exi
  if(u<f.on)p=f.arrivalPath.at(u-f.approach);else if(u<f.off)p={x:f.stand.x,z:f.stand.z,y:0,heading:f.arrivalPath.parkedHeading,speed:0,state:'At gate'};else p=f.departurePath.at(u-f.off);
  return {...p,f,shift,flight:u<f.off?f.arrival:f.departure};
 }
-function active(t){return flights.map(f=>state(f,t)).filter(Boolean)}
+// Periodic time index: candidates are in original insertion order.
+function timeIndex(items,start,end){
+ const bins=Array.from({length:1440},()=>[]);
+ for(const item of items)for(let k=Math.floor(start(item)/60);k<=Math.floor(end(item)/60);k++)bins[mod(k,1440)].push(item);
+ return t=>bins[mod(Math.floor(t/60),1440)];
+}
+const flightIndex=timeIndex(flights,f=>f.approach,f=>f.exit);
+function active(t){return flightIndex(t).map(f=>state(f,t)).filter(Boolean)}
 function board(t,kind,limit=15){const key=kind==='arr'?'on':'off';return flights.flatMap(f=>{let base=f[key],k=Math.floor((t-base)/DAY);return [k,k+1].map(d=>({f,time:base+d*DAY,shift:d*DAY,kind}));}).filter(x=>x.time>=t-12*60&&x.time<=t+DAY).sort((a,b)=>a.time-b.time).slice(0,limit).map(x=>({...x,status:boardStatus(x,t)}))}
 function boardStatus(row,t){const f=row.f,u=t-row.shift;if(row.kind==='arr'){if(u>=f.on)return 'At gate';if(u>=f.touchdown)return 'Landed';if(u>=f.approach)return 'Approach';return 'Expected'}
  if(u>=f.takeoff)return 'Airborne';if(u>=f.off)return u<f.off+f.departurePath.segments[0].t?'Pushback':'Taxiing';if(u>=f.off-5*60)return 'Gate closed';if(u>=f.off-30*60)return f.freight?'Loading':'Boarding';return 'On time'}
-return {DAY,STEP,SAFE,types,routes,cargo,flights,planned:result.planned,skipped:result.skipped,localSeconds,hhmm,active,state,board,paths,mod};
+return {DAY,STEP,SAFE,types,routes,cargo,flights,planned:result.planned,skipped:result.skipped,localSeconds,hhmm,active,state,board,paths,mod,timeIndex};
 });

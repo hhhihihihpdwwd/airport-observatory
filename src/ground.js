@@ -147,9 +147,10 @@ function vehicleAt(j,u,f){
 }
 const jobs=[...plans.values()].flatMap(p=>p.jobs);
 function localTime(t,j){return t-Math.floor((t-j.start)/DAY)*DAY}
+const jobIndex=O.timeIndex(jobs,j=>j.start,j=>j.end),busIndex=O.timeIndex(shuttles,j=>j.start,j=>j.end);
 function vehicles(t){
- const result=[];for(const j of jobs){const u=localTime(t,j);if(u>j.end)continue;const v=vehicleAt(j,u,plans.get(j.flight).f);if(v)result.push(v)}
- for(const j of shuttles){const u=localTime(t,j);if(u>j.end)continue;const v=busAt(j,u);if(v)result.push(v)}
+ const result=[];for(const j of jobIndex(t)){const u=localTime(t,j);if(u>j.end)continue;const v=vehicleAt(j,u,plans.get(j.flight).f);if(v)result.push(v)}
+ for(const j of busIndex(t)){const u=localTime(t,j);if(u>j.end)continue;const v=busAt(j,u);if(v)result.push(v)}
  return result;
 }
 function status(f,t){const p=plans.get(f.id);const s=O.state(f,t);if(!s||!p)return null;const u=t-s.shift;const ts=p.tasks.map(task=>({...task,status:u<task.start?'pending':u>=task.end?'done':'active',progress:clamp((u-task.start)/(task.end-task.start))}));

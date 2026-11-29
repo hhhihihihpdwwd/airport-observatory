@@ -19,7 +19,7 @@ for(const [id,z] of [['B',-675],['C',-105],['D',105],['F',675]]) taxi(id,[[-2260
 for(const [code,cx,cz,terminal] of [['A',-1080,-390,1],['B',-1080,390,1],['C',1080,-390,2],['D',1080,390,2]]){
  apron(code,cx,cz,1820,540);
  building(code+' PIER',cx,cz,1580,66,21,'pier');
- const outer= Math.sign(cx)*1900;
+ const outer= Math.sign(cx)*1945;
  building('T'+terminal+' '+code+' HEAD',outer,cz,155,122,28,'terminal');
  for(let side of [-1,1]) for(let i=0;i<12;i++){
   const x=cx-715+i*130, z=cz+side*120;
