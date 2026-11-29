@@ -33,9 +33,9 @@ function location(s,type,role){const a=axes(s),[len,span]=O.types[type],l=len/2,
  gpu:[-9,l*.65,-34,65],belt:[13,-l*.50,48,57],bags:[27,-l*.50,60,45],
  fuel:[-Math.max(18,w*.58),-2,-52,48],catering:[-12,l*.40,-40,77],
  water:[14,-l*.82,42,76],lav:[-12,-l*.82,-60,38],
- stairs:[11,l*.64,52,77],loader:[15,-l*.50,48,57],
+ stairs:[9,l*.64,52,77],loader:[15,-l*.50,48,57],
  tug:[0,l+3,-26,77],bus:[22,l*.65,57,72],follow:[-30,39,-48,62]};
- const [x,u,bx,bu]=specs[role];return {target:a.at(x,u),base:a.at(bx,bu),lane:a.at(bx,u),axis:a,span};
+ const [x,u,bx,bu]=specs[role],sg=-a.nose;return {target:a.at(x*sg,u),base:a.at(bx*sg,bu),lane:a.at(bx*sg,u),axis:a,span};
 }
 function localJob(f,role,action,start,end){
  const loc=location(f.stand,f.type,role), speed=kinds[role].speed;
@@ -66,6 +66,7 @@ function timeline(f){
   task('clean','Cabin cleaning',cleanStart,cleanEnd);
   task('board','Passengers boarding',boardStart,boardEnd);
   task('disconnect',remote?'Stairs retracting':'Jet bridge retracting',b-190,b-125);
+  if(!remote&&b-a>4*3600){task('bridge-idle','Jet bridge retracting for extended parking',cleanEnd+180,cleanEnd+245);task('bridge-return','Jet bridge reconnecting',boardStart-180,boardStart-120);}
  }
  const handling=cargo?'loader':'belt';
  service(handling,cargo?'Cargo unloading':'Baggage unloading',a+100,debEnd+90);
@@ -85,14 +86,16 @@ function timeline(f){
  // Tug stays attached to the nose during the actual pushback path.
  const pb=f.departurePath.segments[0].t, end=f.departurePath.at(pb-.001),l=O.types[f.type][0]/2+3,ax=axes(f.stand);
  const release=point(end.x,end.z+ax.nose*l),base=location(f.stand,f.type,'tug').base;
- const back=line([release,ax.at(-26,12),base],kinds.tug.speed);
+ const back=line([release,ax.at(26*ax.nose,12),base],kinds.tug.speed);
  tug.end=b+pb+back.time;tug.pushEnd=b+pb;tug.release=release;tug.back=back;tug.length=l;tug.nose=ax.nose;jobs.push(tug);
  task('pushprep','Pushback tractor attached',b-110,b);task('push','Pushback',b,b+pb);
  return {f,tasks,jobs,boardStart,boardEnd,debEnd,cleanStart,cleanEnd};
 }
 const plans=new Map(O.flights.map(f=>[f.id,timeline(f)]));
-function phase(p,u){if(u<p.f.on)return 'Arriving';if(u>=p.f.off)return 'Departing';if(u<p.f.on+110)return 'Securing aircraft';if(u<p.debEnd)return p.f.freight?'Unloading freight':'Disembarking';if(u<p.cleanEnd)return p.f.freight?'Cargo turnaround':'Ground handling';if(u<p.boardStart)return 'Preparing departure';if(u<p.boardEnd)return p.f.freight?'Loading freight':'Boarding';return 'Departure checks'}
-function bridge(f,u){if(f.stand.kind!=='contact')return 0;return clamp((u-f.on-45)/60)*clamp((f.off-125-u)/65)}
+function phase(p,u){if(p.f.off-p.f.on>4*3600&&u>p.cleanEnd+300&&u<p.boardStart-300)return 'Overnight / extended parking';if(u<p.f.on)return 'Arriving';if(u>=p.f.off)return 'Departing';if(u<p.f.on+110)return 'Securing aircraft';if(u<p.debEnd)return p.f.freight?'Unloading freight':'Disembarking';if(u<p.cleanEnd)return p.f.freight?'Cargo turnaround':'Ground handling';if(u<p.boardStart)return 'Preparing departure';if(u<p.boardEnd)return p.f.freight?'Loading freight':'Boarding';return 'Departure checks'}
+function bridge(f,u){if(f.stand.kind!=='contact')return 0;const basic=clamp((u-f.on-45)/60)*clamp((f.off-125-u)/65);if(f.off-f.on<=4*3600)return basic;const p=plans.get(f.id);if(!p)return basic;const idleStart=p.cleanEnd+180,idleEnd=p.boardStart-180;return basic*Math.max(clamp((idleStart+65-u)/65),clamp((u-idleEnd)/60))}
+function cargoDoor(f,u){const p=plans.get(f.id);if(!p)return 0;let q=0;for(const j of p.jobs.filter(j=>j.role==='belt'||j.role==='loader'))q=Math.max(q,clamp((u-j.workStart+25)/25)*clamp((j.workEnd+25-u)/25));return q}
+
 // Shuttle route: separate outbound/inbound road lanes and a controlled crossing
 // of the main north/south taxiway. One vehicle assignment per trip.
 const blocked=new Set(), crossing=new Set(), busSpace=new Map();
@@ -154,7 +157,7 @@ function vehicles(t){
  return result;
 }
 function status(f,t){const p=plans.get(f.id);const s=O.state(f,t);if(!s||!p)return null;const u=t-s.shift;const ts=p.tasks.map(task=>({...task,status:u<task.start?'pending':u>=task.end?'done':'active',progress:clamp((u-task.start)/(task.end-task.start))}));
- return {phase:phase(p,u),u,bridge:bridge(f,u),chocks:u>=f.on+18&&u<f.off-45,cones:u>=f.on+30&&u<f.off-55,stairs:f.stand.kind==='remote'&&u>=f.on+105&&u<f.off-190,tasks:ts,progress:clamp((u-f.on)/(f.off-f.on)),deboard:clamp((u-(f.on+110))/(p.debEnd-f.on-110)),board:clamp((u-p.boardStart)/(p.boardEnd-p.boardStart)),active:ts.filter(x=>x.status==='active')};
+ return {phase:phase(p,u),u,bridge:bridge(f,u),cargoOpen:cargoDoor(f,u),chocks:u>=f.on+18&&u<f.off-45,cones:u>=f.on+30&&u<f.off-55,stairs:f.stand.kind==='remote'&&u>=f.on+105&&u<f.off-190,tasks:ts,progress:clamp((u-f.on)/(f.off-f.on)),deboard:clamp((u-(f.on+110))/(p.debEnd-f.on-110)),board:clamp((u-p.boardStart)/(p.boardEnd-p.boardStart)),active:ts.filter(x=>x.status==='active')};
 }
 function boardStatus(row,t){if(row.kind!=='dep')return row.status;const f=row.f,u=t-row.shift,p=plans.get(f.id);if(!p||u>=f.off)return row.status;if(u<f.on)return 'On time';if(f.freight){if(p.tasks.some(a=>a.id==='loader-Cargo loading'&&u>=a.start&&u<a.end))return 'Loading';return u>=p.boardEnd?'Gate closed':'On time'}return u>=p.boardEnd?'Gate closed':u>=p.boardStart?'Boarding':'On time'}
 function activeStands(t){return O.active(t).filter(p=>p.state==='At gate').map(p=>({p,status:status(p.f,t)}))}
@@ -163,5 +166,5 @@ const parking=new Map();
 for(const j of jobs)if(!parking.has(j.id))parking.set(j.id,{...j.base,id:j.id,role:j.role,gate:j.gate,action:'Available for dispatch',stage:'Parked',heading:90,speed:0});
 for(const j of shuttles)if(!parking.has(j.id))parking.set(j.id,{...j.inLeg.home,id:j.id,role:'bus',gate:j.gate,action:'At terminal bus bay',stage:'Parked',heading:90,speed:0});
 function staged(active){const ids=new Set(active.map(v=>v.id));return [...parking.values()].filter(v=>!ids.has(v.id))}
-return {kinds,plans,jobs,shuttles,axes,location,line,bridge,status,activeStands,vehicles,vehicleAt,busAt,blocked,crossing,localTime,shuttlePath,parking,staged,boardStatus};
+return {kinds,plans,jobs,shuttles,axes,location,line,bridge,cargoDoor,status,activeStands,vehicles,vehicleAt,busAt,blocked,crossing,localTime,shuttlePath,parking,staged,boardStatus};
 });
