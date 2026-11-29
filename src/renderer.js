@@ -40,44 +40,47 @@ function world(){
  for(let side of [-1,1])for(let i=0;i<14;i++){let x=side*(3150+rand()*170),z=-1300+i*195;box(x,z,9,9,11,'#465b41');}
 }
 world();
-const vs=`attribute vec3 aPos;attribute vec3 aColor;
+const vs=`attribute vec3 aPos;attribute vec3 aColor;attribute vec2 aUV;
 uniform vec2 center,viewport,yawCS,pitchCS,headingCS;
 uniform vec3 origin,stretch;
 uniform float scale,dist,nearPlane,farPlane,perspective,isModel,shadow;
 uniform vec2 shadowDir;
-varying vec3 vColor;varying vec3 vWorld;varying float vModel;
+varying vec3 vColor;varying vec3 vWorld;varying float vModel;varying vec2 vUV;
 void main(){
  vec3 p=aPos;
  if(isModel>.5){vec3 a=aPos*stretch;p=origin+vec3(a.x*headingCS.x+a.z*headingCS.y,a.y,a.x*headingCS.y-a.z*headingCS.x);}
  if(shadow>.5){p.xz+=p.y*shadowDir;p.y=.40;}
- vWorld=p;vColor=aColor;vModel=isModel;
+ vWorld=p;vColor=aColor;vModel=isModel;vUV=aUV;
  vec2 d=p.xz-center;float x=d.x*yawCS.x-d.y*yawCS.y,z=d.x*yawCS.y+d.y*yawCS.x;
  float sy=z*pitchCS.x-p.y*pitchCS.y,dep=p.y*pitchCS.x+z*pitchCS.y;
  float eye=dist-dep;float w=perspective>.5?eye/dist:1.0;
  float depth=perspective>.5?((farPlane+nearPlane)/(farPlane-nearPlane)*eye-2.0*farPlane*nearPlane/(farPlane-nearPlane))/dist:-dep/24000.0;
  gl_Position=vec4(x*scale*2.0/viewport.x,-sy*scale*2.0/viewport.y,depth,w);
 }`;
-const fs=`precision highp float;varying vec3 vColor;varying vec3 vWorld;varying float vModel;uniform float scale,shadow;uniform float shadowAlpha;float hash(vec2 p){return fract(sin(dot(mod(p,1024.0),vec2(12.9898,78.233)))*4375.8545);}void main(){if(shadow>.5){gl_FragColor=vec4(.10,.14,.12,shadowAlpha);return;}vec2 p=vWorld.xz;float fine=hash(floor(p*1.6))-.5;float coarse=hash(floor(p/7.0))-.5;float grain=(fine*.075+coarse*.045)*smoothstep(.10,.65,scale)*(1.0-vModel);gl_FragColor=vec4(vColor*(1.0+grain),1.0);}`;
+const fs=`precision highp float;varying vec3 vColor;varying vec3 vWorld;varying float vModel;varying vec2 vUV;uniform sampler2D livery;uniform float textured;uniform float scale,shadow;uniform float shadowAlpha;float hash(vec2 p){return fract(sin(dot(mod(p,1024.0),vec2(12.9898,78.233)))*4375.8545);}void main(){if(shadow>.5){gl_FragColor=vec4(.10,.14,.12,shadowAlpha);return;}vec2 p=vWorld.xz;float fine=hash(floor(p*1.6))-.5;float coarse=hash(floor(p/7.0))-.5;float grain=(fine*.075+coarse*.045)*smoothstep(.10,.65,scale)*(1.0-vModel);vec3 paint=textured>.5?texture2D(livery,vUV).rgb:vec3(1.0);gl_FragColor=vec4(vColor*paint*(1.0+grain),1.0);}`;
 class AirportRenderer{
- constructor(canvas){this.canvas=canvas;const gl=this.gl=canvas.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:true});if(!gl)throw Error('WebGL unavailable');this.mode='WebGL · depth-tested 3D';this.gpu=true;const shader=(type,source)=>{let sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh};const p=this.program=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,vs));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));gl.useProgram(p);this.aPos=gl.getAttribLocation(p,'aPos');this.aColor=gl.getAttribLocation(p,'aColor');gl.enableVertexAttribArray(this.aPos);gl.enableVertexAttribArray(this.aColor);this.buffers=new Map();this.static=this.upload(new Float32Array(data));this.uniform={};for(const k of ['center','viewport','scale','yawCS','pitchCS','headingCS','origin','stretch','dist','nearPlane','farPlane','perspective','isModel','shadow','shadowDir','shadowAlpha'])this.uniform[k]=gl.getUniformLocation(p,k);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);this.drawn={aircraft:0,vehicles:0,bridges:0};}
- upload(data){const gl=this.gl,buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return {buffer,count:data.length/6}}
- bind(b){const gl=this.gl;gl.bindBuffer(gl.ARRAY_BUFFER,b.buffer);gl.vertexAttribPointer(this.aPos,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(this.aColor,3,gl.FLOAT,false,24,12)}
- buffer(m){if(!this.buffers.has(m.key))this.buffers.set(m.key,this.upload(m.data));return this.buffers.get(m.key)}
- instance(m,x,z,y,heading,len=1){const gl=this.gl,u=this.uniform,b=this.buffer(m),a=heading*Math.PI/180;this.bind(b);gl.uniform3f(u.origin,x,y,z);gl.uniform2f(u.headingCS,Math.cos(a),Math.sin(a));gl.uniform3f(u.stretch,1,1,len);gl.drawArrays(gl.TRIANGLES,0,b.count)}
+ constructor(canvas){this.canvas=canvas;const gl=this.gl=canvas.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:true});if(!gl)throw Error('WebGL unavailable');this.mode='WebGL · depth-tested 3D';this.gpu=true;const shader=(type,source)=>{let sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh};const p=this.program=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,vs));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));gl.useProgram(p);this.aPos=gl.getAttribLocation(p,'aPos');this.aColor=gl.getAttribLocation(p,'aColor');this.aUV=gl.getAttribLocation(p,'aUV');gl.enableVertexAttribArray(this.aPos);gl.enableVertexAttribArray(this.aColor);this.buffers=new Map();this.textures=new Map();this.static=this.upload(new Float32Array(data));this.uniform={};for(const k of ['center','viewport','scale','yawCS','pitchCS','headingCS','origin','stretch','dist','nearPlane','farPlane','perspective','isModel','shadow','shadowDir','shadowAlpha','textured','livery'])this.uniform[k]=gl.getUniformLocation(p,k);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);this.drawn={aircraft:0,vehicles:0,bridges:0,imported:0,branded:0};}
+ upload(data,stride=6){const gl=this.gl,buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return {buffer,count:data.length/stride,stride}}
+ bind(b){const gl=this.gl;gl.bindBuffer(gl.ARRAY_BUFFER,b.buffer);const bytes=b.stride*4;gl.vertexAttribPointer(this.aPos,3,gl.FLOAT,false,bytes,0);gl.vertexAttribPointer(this.aColor,3,gl.FLOAT,false,bytes,12);if(b.stride===8){gl.enableVertexAttribArray(this.aUV);gl.vertexAttribPointer(this.aUV,2,gl.FLOAT,false,bytes,24)}else{gl.disableVertexAttribArray(this.aUV);gl.vertexAttrib2f(this.aUV,0,0)}}
+ buffer(m){if(!this.buffers.has(m.key))this.buffers.set(m.key,this.upload(m.data,m.stride||6));return this.buffers.get(m.key)}
+ texture(m){const gl=this.gl,key=m.textureKey;if(this.textures.has(key)){const t=this.textures.get(key);this.textures.delete(key);this.textures.set(key,t);return t}
+ const tex=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,m.texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);const pot=n=>n>0&&(n&(n-1))===0,w=m.texture.naturalWidth||m.texture.width,h=m.texture.naturalHeight||m.texture.height;if(pot(w)&&pot(h)){gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}else gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);this.textures.set(key,tex);
+ if(this.textures.size>40){const k=this.textures.keys().next().value;gl.deleteTexture(this.textures.get(k));this.textures.delete(k)}return tex}
+ instance(m,x,z,y,heading,len=1){if(m.parts){for(const p of m.parts)this.instance(p,x,z,y,heading,len);return}const gl=this.gl,u=this.uniform,b=this.buffer(m),a=heading*Math.PI/180;this.bind(b);gl.uniform1f(u.textured,m.texture?1:0);if(m.texture){gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.texture(m));gl.uniform1i(u.livery,0)};gl.uniform3f(u.origin,x,y,z);gl.uniform2f(u.headingCS,Math.cos(a),Math.sin(a));gl.uniform3f(u.stretch,1,1,len);gl.drawArrays(gl.TRIANGLES,0,b.count)}
  render(c,w,h,dpr,t=0,light={daylight:1,dark:0,shadowX:0,shadowZ:0}){
   const gl=this.gl,u=this.uniform,C=root.AIRPORT_CAMERA,q=C.optics(c,w,h),M=root.AIRPORT_MESHES,G=root.AIRPORT_GROUND,O=root.AIRPORT_OPS,GV=root.AIRPORT_GROUND_VIEW;
   gl.viewport(0,0,this.canvas.width,this.canvas.height);gl.clearColor(q.perspective?.58:.32,q.perspective?.69:.39,q.perspective?.76:.29,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.uniform2f(u.center,c.x,c.z);gl.uniform2f(u.viewport,w,h);gl.uniform1f(u.scale,c.scale);gl.uniform2f(u.yawCS,q.cy,q.sy);gl.uniform2f(u.pitchCS,q.co,q.si);gl.uniform1f(u.dist,q.D);gl.uniform1f(u.nearPlane,q.near);gl.uniform1f(u.farPlane,q.far);gl.uniform1f(u.perspective,q.perspective?1:0);gl.uniform1f(u.isModel,0);gl.uniform1f(u.shadow,0);
-  this.bind(this.static);gl.drawArrays(gl.TRIANGLES,0,this.static.count);this.drawn={aircraft:0,vehicles:0,bridges:0};
+  gl.uniform2f(u.center,c.x,c.z);gl.uniform2f(u.viewport,w,h);gl.uniform1f(u.scale,c.scale);gl.uniform2f(u.yawCS,q.cy,q.sy);gl.uniform2f(u.pitchCS,q.co,q.si);gl.uniform1f(u.dist,q.D);gl.uniform1f(u.nearPlane,q.near);gl.uniform1f(u.farPlane,q.far);gl.uniform1f(u.perspective,q.perspective?1:0);gl.uniform1f(u.isModel,0);gl.uniform1f(u.shadow,0);gl.uniform1f(u.textured,0);
+  this.bind(this.static);gl.drawArrays(gl.TRIANGLES,0,this.static.count);this.drawn={aircraft:0,vehicles:0,bridges:0,imported:0,branded:0};
   if(!c.gpuModels||!M)return;
   const seen=(x,z,y=0,margin=150)=>{const a=C.project(c,w,h,x,z,y);return a[0]>-margin&&a[0]<w+margin&&a[1]>-margin&&a[1]<h+margin};
-  const aa=O.active(t).filter(p=>seen(p.x,p.z,p.y,240)).map(p=>({p,m:M.aircraft(p.f.type,p.f.code,p.y<105,['Approach','Landing','Entering runway','Take-off'].includes(p.state))}));
+  const aa=O.active(t).filter(p=>seen(p.x,p.z,p.y,240)).map(p=>{const imported=root.AIRPORT_AUTHENTIC?.model(p.f.type,p.f.code,p.y<105);return {p,imported,m:imported||M.aircraft(p.f.type,p.f.code,p.y<105,['Approach','Landing','Entering runway','Take-off'].includes(p.state))}});
   const gv=GV.visible?G.vehicles(t):[],vv=GV.visible?(c.scale>.85?gv.concat(G.staged(gv)):gv).filter(v=>seen(v.x,v.z,0,45)).map(p=>({p,m:M.vehicle(p.role,p.stage==='Working'||p.stage==='Passenger transfer')})):[];
   gl.uniform1f(u.isModel,1);
   // One translucent footprint per object; no per-triangle accumulation in the depth buffer.
   if(light.daylight>.15&&c.scale>.35){gl.enable(gl.BLEND);gl.depthMask(true);gl.depthFunc(gl.LESS);gl.uniform1f(u.shadow,1);gl.uniform2f(u.shadowDir,Math.max(-3,Math.min(3,light.shadowX)),Math.max(-3,Math.min(3,light.shadowZ)));gl.uniform1f(u.shadowAlpha,.045*light.daylight);for(const {p,m} of aa)this.instance(m,p.x,p.z,p.y,p.heading);gl.uniform1f(u.shadow,0);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);}
   if(GV.visible){const stands=new Map(G.activeStands(t).map(e=>[e.p.f.gate,e]));for(const s of W.stands){if(s.kind!=='contact'||!seen(s.x,s.z,0,120))continue;const a={x:s.x+13,z:s.pierZ+s.side*47},rest={x:s.x+30,z:s.pierZ+s.side*62},e=stands.get(s.id),f=e?.p.f,len=f?O.types[f.type][0]:38,body=f&&O.types[f.type][1]>40?4.2:2.6,nose=Math.sign(s.z-s.taxiZ),door={x:s.x+body+1,z:s.z+nose*len*.31},p=e?.status.bridge||0,b={x:rest.x+(door.x-rest.x)*p,z:rest.z+(door.z-rest.z)*p},mid={x:a.x+(b.x-a.x)*.56,z:a.z+(b.z-a.z)*.56};for(const [x,y] of [[a,mid],[mid,b]]){const dx=y.x-x.x,dz=y.z-x.z,l=Math.hypot(dx,dz);if(l>.1){this.instance(M.bridge(),x.x,x.z,0,Math.atan2(dx,-dz)*180/Math.PI,l);this.drawn.bridges++}}}}
-  for(const {p,m} of aa){this.instance(m,p.x,p.z,p.y,p.heading);this.drawn.aircraft++}
+  for(const {p,m,imported} of aa){this.instance(m,p.x,p.z,p.y,p.heading);this.drawn.aircraft++;if(imported){this.drawn.imported++;if(imported.authentic)this.drawn.branded++}}
   for(const {p,m} of vv){this.instance(m,p.x,p.z,0,p.heading);this.drawn.vehicles++}
  }
 }
