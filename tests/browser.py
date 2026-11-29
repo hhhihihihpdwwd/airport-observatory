@@ -140,6 +140,22 @@ with sync_playwright() as p:
   if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-authentic-top.png'))
   assert page.evaluate('AIRPORT_APP.drawnModels.imported>0')
   assert not errors,errors
+  # Deterministic close-up checks, independent of the wall-clock phase.
+  page.evaluate("""async()=>{const m=await AIRPORT_AUTHENTIC.ready;for(const type of Object.keys(m.types)){const p=Object.values(m.pairs).find(x=>x.type===type),a=await AIRPORT_AUTHENTIC.load(p.type,p.code),d=AIRPORT_DOCKING.profile(type,a,AIRPORT_OPS.types[type][0]);if(!(d.left.x<0&&d.right.x>0&&d.cargo.x>0&&Number.isFinite(d.left.y)))throw Error('Invalid imported docking profile '+type)}}""")
+  page.evaluate("""()=>{const a=AIRPORT_APP,O=AIRPORT_OPS,G=AIRPORT_GROUND;window.__airportWallClock=O.localSeconds;window.__groundScene=(kind)=>{const f=O.flights.find(f=>kind==='stairs'?f.stand.kind==='remote':f.stand.kind==='contact'&&f.type==='A319'&&AIRPORT_AUTHENTIC.status(f.type,f.code).authentic)||O.flights.find(f=>kind==='stairs'?f.stand.kind==='remote':f.stand.kind==='contact');const p=G.plans.get(f.id),job=p.jobs.find(j=>j.role===(kind==='stairs'?'stairs':kind==='fuel'?'fuel':'belt'));const t=job.workStart+Math.min(90,(job.workEnd-job.workStart)/2);O.localSeconds=()=>t;a.selectFlight(f,'arr',true);a.camera.scale=6.5;a.orbit(kind==='stairs'?-.9:kind==='fuel'?1.1:-1.1,.95);a.camera.x=f.stand.x;a.camera.z=f.stand.z;return f.id};return window.__groundScene('belt')}""")
+  page.wait_for_function('AIRPORT_APP.drawnModels?.docked>0 && AIRPORT_APP.drawnModels?.openHatches>0 && AIRPORT_APP.drawnModels?.connectedBelts>0',timeout=20000)
+  if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-cargo-hatch.png'))
+  page.evaluate("()=>{AIRPORT_APP.orbit(1.15,.85)}")
+  page.wait_for_timeout(500)
+  if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-docked-bridge.png'))
+  page.evaluate("()=>window.__groundScene('stairs')")
+  page.wait_for_function('AIRPORT_APP.drawnModels?.connectedStairs>0',timeout=20000)
+  if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-remote-stairs.png'))
+  page.evaluate("()=>window.__groundScene('fuel')")
+  page.wait_for_function('AIRPORT_APP.drawnModels?.fuelHoses>0',timeout=20000)
+  if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-refuelling.png'))
+  page.evaluate("()=>{AIRPORT_OPS.localSeconds=window.__airportWallClock;AIRPORT_APP.reset()}")
+  assert not errors,errors
   print('FlightGear import coverage:',coverage)
  # Explicit fallback renderer smoke test, with a second independent browser page.
  fallback=b.new_page(viewport={'width':1024,'height':768})
