@@ -134,7 +134,29 @@ function plan(){
  }
  return {rotations:out,skipped,planned:serial};
 }
-const result=plan(), flights=result.rotations;
+// Preserve every arrival, gate and flight number; move departure slots only into free intervals.
+function extendStays(flights){
+ const slots=Array.from({length:SLOTS},()=>[]),runway={N:Array.from({length:SLOTS},()=>[]),S:Array.from({length:SLOTS},()=>[])};
+ const slot=t=>mod(Math.round(t/STEP),SLOTS);
+ function change(f,p,start,add){for(const [t,x,z] of p.samples){const a=slots[slot(start+t)];if(add)a.push({f,p,x,z});else{const i=a.findIndex(v=>v.f===f&&v.p===p);if(i>=0)a.splice(i,1)}}for(let t=p.rwStart-5;t<=p.rwEnd+20;t+=STEP){const a=runway[f.run][slot(start+t)];if(add)a.push(f);else{const i=a.indexOf(f);if(i>=0)a.splice(i,1)}}}
+ function free(f,p,start){for(let t=p.rwStart-5;t<=p.rwEnd+20;t+=STEP)if(runway[f.run][slot(start+t)].length)return false;for(const [t,x,z] of p.samples)if(slots[slot(start+t)].some(v=>(v.x-x)**2+(v.z-z)**2<SAFE*SAFE))return false;return true}
+ const byGate=new Map();for(const f of flights){if(!byGate.has(f.gate))byGate.set(f.gate,[]);byGate.get(f.gate).push(f);change(f,f.arrivalPath,f.approach,true);change(f,f.departurePath,f.off,true)}
+ for(const f of flights.slice().sort((a,b)=>b.on-a.on)){
+  if(f.freight)continue;
+  const p=f.departurePath,wide=isWide(f.type),old=f.off;
+  const next=Math.min(...byGate.get(f.gate).map(g=>g===f?f.on+DAY:g.on+Math.ceil((f.on+1-g.on)/DAY)*DAY));
+  // Leave time for the previous tug and the incoming stand service to clear.
+  let cap=Math.min(next-900,f.approach+DAY-p.time-600);
+  const overnight=old>=DAY||f.on>=16*3600&&next>=DAY+6*3600;
+  let desired=overnight?Math.max(old,DAY+5*3600+((Number(f.id.slice(1))*137)%5700)):Math.max(old,f.on+(wide?(f.type==='A380'||f.type==='B747'?225:180):95)*60);
+  desired=Math.min(cap,desired);if(desired<old+60)continue;
+  change(f,p,old,false);
+  let chosen=old;
+  for(let b=round5(desired);b>=old+60;b-=30){if(b>cap)continue;const dep=mod(b+p.rwEnd-20),end=mod(b+p.time);if(mod(b)<5*3600||dep<5*3600||dep>=23*3600||end>=23*3600||free(f,p,b)===false)continue;chosen=b;break}
+  change(f,p,chosen,true);f.off=chosen;f.takeoff=chosen+p.rwEnd-20;f.exit=chosen+p.time;
+ }
+}
+const result=plan(), flights=result.rotations;extendStays(flights);
 function occurrence(f,t){const day=Math.floor((t-f.approach)/DAY);return day*DAY}
 function state(f,t){let shift=occurrence(f,t),u=t-shift;if(u<f.approach||u>f.exit)return null;let p;
  if(u<f.on)p=f.arrivalPath.at(u-f.approach);else if(u<f.off)p={x:f.stand.x,z:f.stand.z,y:0,heading:f.arrivalPath.parkedHeading,speed:0,state:'At gate'};else p=f.departurePath.at(u-f.off);
