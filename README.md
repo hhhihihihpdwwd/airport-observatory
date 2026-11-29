@@ -1,29 +1,26 @@
-# Airport Observatory — Nordhaven International
-Foundation v0.1.0 · Phase 1. Fictional Central European airport, not real aviation data or a navigation product.
+# Airport Observatory — Nordhaven International v1.0.0
 
-## Run
-Open the self-contained preview HTML in a browser, or serve this directory with `python -m http.server 8000`. No external assets, accounts or API keys. Node 20+ for build/tests.
+A passive, real-time fictional airport simulation. [Live observatory](https://hhhihihihpdwwd.github.io/airport-observatory/). Not real flight data or operational aviation software.
 
-- `npm run check` — JavaScript syntax checks
-- `npm test` — infrastructure invariants
-- `npm run build` — static site in dist/
-- `node scripts/preview.cjs` — standalone dist/preview.html
-- `pip install playwright==1.51.0 && python -m playwright install chromium` then `python tests/browser.py` — browser smoke test. Set CHROMIUM_PATH for a locally installed executable, SCREENSHOT_DIR for optional screenshots.
+## Features
+- Two 4,000 m runways, four piers, 120 aircraft stands, terminal and cargo infrastructure.
+- Repeating daily timetable: 802 movements, 401 rotations, 18 aircraft types, 60 destinations, 46 airlines.
+- Aircraft approach, landing, taxi, gate, pushback and takeoff; overnight cargo and parked passenger aircraft.
+- 4,102 daily servicing jobs, 220 shuttle trips, 1,011 service units; animated bridges and representative crews/passengers.
+- Procedural aircraft and airport geometry, approximate airline-inspired colors, solar lighting and virtual cameras, ambient and cinema modes.
+- Flight search, arrivals/departures, live inspector, gate occupancy and daily statistics.
 
-## Design
-Metre-based world geometry in src/world.js, renderers in src/renderer.js, application state/UI in src/app.js. Two 4,000 × 60 m runways, four piers, 96 contact stands, 16 remote stands, 8 cargo stands. Stand and taxiway geometry is designed for later route graph generation; it is not operationally certified. The piers represent two terminal groups; passenger circulation and road network are schematic. Jet bridges are static. Native WebGL is preferred; a Canvas projected-3D fallback uses the same mesh. The browser test in the provided environment used the fallback because WebGL was unavailable. The phase-1 clock is synchronized to Europe/Berlin; dynamic lighting, aircraft operations and detailed service vehicles are deferred to later phases.
+## Controls
+Drag or arrow keys to pan; wheel, pinch or +/- to zoom; 2D/3D to change projection. Click aircraft, vehicles or stands to inspect them. Use the camera menu, lighting previews, Cinema and Ambient. Escape exits ambient or resets camera. Add ?canvas=1 to the URL to explicitly use the Canvas fallback.
 
-## Publish
-Create an isolated repository `airport-observatory`, with default branch main. Add the source files including `.github/workflows/pages.yml` to main. Under Settings → Pages → Build and deployment, choose GitHub Actions. The workflow validates syntax, tests, builds, runs a browser smoke test, then deploys to Pages on main. The remote workflow and live URL have not been verified yet. Keep previous working releases tagged and develop subsequent phases in isolated branches.
+## Run locally
+No API keys, external imagery or dependencies for the static app. Serve with `python -m http.server 8000` or build a self-contained HTML preview using Node 20+:
+`npm run check && npm test && npm run build && node scripts/preview.cjs`.
 
-## Next: Phase 2
-Add explicit taxi graph with reserved segments, deterministic schedule and aircraft rotations, synchronized arrival/departure boards, runway and gate allocation. No disruptive events in phases 1–5.
+Browser tests: `pip install playwright==1.51.0 && python -m playwright install chromium && python tests/browser.py`. Optional CHROMIUM_PATH and SCREENSHOT_DIR. Pass an HTTPS URL to test a hosted deployment.
 
-## Phase 2 — Flight Operations v0.2.0
-A deterministic fictional daily timetable, runway and gate scheduling, taxi routes, pushback and takeoff, aircraft overlays, active aircraft details and live boards. Airport-local time (Europe/Berlin), repeating daily schedule, passenger movements 05:00–23:00 and reduced overnight cargo. Aircraft dimensions and simplified ground speeds are simulated. The airport is not real, flight numbers and load figures are fictional. Phase 3 adds ground handling; boarding statuses currently represent schedule-derived milestones only. Phase 4 adds detailed 3D aircraft and liveries.
+## Release and verification
+GitHub Actions runs syntax, simulation and browser checks before Pages deployment; then verifies published bytes and runs Chromium against the public URL. Stable development branches preserve previous versions. The release includes indexed periodic state lookup, cached illumination, mobile zoom and layout improvements, and two-second daily center-clearance checks plus sampled 30-day state reconstruction.
 
-## Phase 3 — Living Airport v0.3.0
-Rotation-linked deterministic service jobs, animated aircraft bridge and apron equipment, passenger shuttles with reserved crossing trajectories, representative crew and passengers, service vehicle inspector, ground activity layer and turnaround details. Distributed local service pools are a simplified model; crew and passenger visuals are representative, and ground vehicles are simplified projected geometry pending Phase 4. Timetable and runway scheduling remain unchanged. Night cargo is included. No random events or operational real-world data.
-
-## Phase 4 — Observatory v0.4.0
-Procedural 3D aircraft families (18 types), simplified airline-inspired color schemes, surface grain and detailed infrastructure, gear/flap/propeller effects, solar shadows, runway and apron night lighting, optional daylight/night previews, virtual cameras, automatic cinema/ambient mode, search and airport statistics. Original code-generated geometry and materials, not real satellite imagery, licensed airline texture packs or photogrammetry. The fixed daily operational schedule and ground service system remain unchanged.
+## Limits
+Fixed repeating timetable (no real flight feeds or random incidents), simplified air traffic logic, local service pools, approximate procedural 3D models and liveries (not actual satellite images or photorealistic CAD assets). Passenger and worker animations are representative; not individual passenger tracking. Clearance tests sample simulated center positions, not exact swept 3D geometry or real safety certification. The 30-day test is accelerated periodic reconstruction, not 30 days of continuous wall-clock browser operation. No account or persistent backend required. Local clock is Europe/Berlin; daylight is estimated for a fictional central-European site.

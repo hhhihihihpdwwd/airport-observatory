@@ -2,7 +2,7 @@
 (function(root){
 const O=root.AIRPORT_OPS,colors={LH:'#263d79',KL:'#2aa5d2',AF:'#27386c',BA:'#274d94',SK:'#175099',LX:'#bd292f',OS:'#cf3d40',LO:'#234884',AY:'#1f3469',TK:'#c33638',EK:'#c13135',QR:'#792d53',EY:'#b3a060',UA:'#285e9a',DL:'#a7343e',AA:'#b4b8bf',AC:'#bf3438',SQ:'#cfaa55',NH:'#316cb3',JL:'#b52635',KE:'#62a4d5',CX:'#467f77',ET:'#27844a',MS:'#2b5b95',AT:'#af3437',TP:'#4b9849',IB:'#d84a38',AZ:'#257ec5',A3:'#2e4e93',EI:'#23956e',U2:'#e87924',FR:'#244989',EW:'#98285e',BT:'#9aaf36',LG:'#289bb2',WF:'#2d8d6a',KM:'#c83f3c',OU:'#4767a0',JU:'#a43a4b',RO:'#365b9d',EN:'#3d9d8b',DE:'#d9af49',X3:'#53a4ca',D0:'#e3c635',FX:'#74479b','5X':'#64462f',CV:'#ba3840'};
 const $=id=>document.getElementById(id);
-let kind='arr',selection=null,follow=false,boardTick=-1,detailTick=-1,rows=[],current=[];
+let kind='arr',selection=null,follow=false,boardTick=-1,detailTick=-1,rows=[],current=[],boardMarkup='';
 function polygon(ctx,points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=.65;ctx.stroke();}}
 function aircraft(ctx,project,camera,p,selected,t){
  const f=p.f,[length,span]=O.types[f.type], [sx,sy]=project(p.x,p.z,p.y),[gx,gy]=project(p.x,p.z,0);
@@ -31,19 +31,21 @@ function pick(x,y,project,camera,t){let best=null,dist=Infinity;for(const p of O
 function setSelected(f,mode,t,focus){selection=f;follow=!!focus;detailTick=-1;boardTick=-1;updateDetails(t,mode);return selectedPosition(t)}
 function clear(){selection=null;follow=false;detailTick=-1;boardTick=-1;$('flightDetails').hidden=true;$('flightDetails').replaceChildren()}
 let selectedKind='arr';
-function updateDetails(t,mode){if(!selection)return;if(mode)selectedKind=mode;const p=selectedPosition(t),f=selection,u=p?t-p.shift:t;
+function updateDetails(t,mode){if(!selection)return;const focusFollow=document.activeElement?.id==='followFlight';if(mode)selectedKind=mode;const p=selectedPosition(t),f=selection,u=p?t-p.shift:t;
  let direction=p?(p.flight===f.departure?'dep':'arr'):selectedKind;
  const from=direction==='arr'?f.iata:'NHA',to=direction==='arr'?'NHA':f.iata,fromCity=direction==='arr'?f.city:'Nordhaven',toCity=direction==='arr'?'Nordhaven':f.city;
  $('detailTitle').textContent=direction==='arr'?f.arrival:f.departure;
  $('detailText').textContent=f.airline+' · '+f.type+' · Simulated flight';
  const data=[['Ground speed',p?Math.round(p.speed)+' km/h':'—'],['Altitude AGL',p?Math.round(p.y)+' m':'—'],['Heading',p?Math.round(p.heading)+'°':'—'],['Gate',f.gate],['Passengers',f.freight?'Cargo only':f.pax+' / '+f.capacity],['Cargo',f.cargo+' t'],['Runway',f.runway],['Aircraft ID',f.id],['Model family',root.AIRPORT_VISUAL.models[f.type].family],['Gate arrival',O.hhmm(f.on)],['Gate departure',O.hhmm(f.off)]];
  const el=$('flightDetails');el.hidden=false;el.innerHTML='<div class="flight-route"><div>'+from+'<small>'+fromCity+'</small></div><i>→</i><div>'+to+'<small>'+toCity+'</small></div></div><div class="flight-state">'+(p?p.state:'Scheduled · not currently on map')+'</div><div class="flight-grid">'+data.map(([k,v])=>'<div><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+root.AIRPORT_GROUND_VIEW.taskHtml(f,t)+'<button id="followFlight" '+(!p?'disabled':'')+'>'+(follow?'Stop following':'Follow aircraft')+'</button>';
+ if(focusFollow)$('followFlight').focus({preventScroll:true});
  $('followFlight').onclick=()=>{follow=!follow;detailTick=-1;if(follow&&p)root.AIRPORT_APP.focusAircraft(p);updateDetails(t)};
 }
 function updateBoard(t){const tick=Math.floor(t);if(tick===boardTick)return;boardTick=tick;const active=O.active(t);$('activeCount').textContent=active.length;$('movingCount').textContent=active.filter(p=>p.speed>0).length;$('dailyCount').textContent=O.flights.length*2;
  rows=O.board(t,kind,14).map(r=>({...r,status:root.AIRPORT_GROUND.boardStatus(r,t)}));const panel=$('flightBoard'),focused=document.activeElement?.dataset?.flightKey;
- panel.innerHTML='<div class="board-header"><span>TIME</span><span>FLIGHT</span><span>'+(kind==='arr'?'FROM':'TO')+'</span><span>GATE</span><span>STATUS</span></div>'+rows.map(r=>'<button class="board-row'+(selection?.id===r.f.id?' selected':'')+'" data-flight-key="'+r.f.id+'" title="'+r.f.city+' · '+r.f.airline+'"><span class="time">'+O.hhmm(r.time)+'</span><span class="flight">'+(kind==='arr'?r.f.arrival:r.f.departure)+'</span><span class="city">'+r.f.city+'</span><span class="gate">'+r.f.gate+'</span><span class="status '+(['Landed','At gate','Approach','Boarding','Taxiing','Pushback','Airborne'].includes(r.status)?'live':'')+'">'+r.status+'</span></button>').join('');
- if(focused)panel.querySelector('[data-flight-key="'+focused+'"]')?.focus({preventScroll:true});
+ const markup='<div class="board-header"><span>TIME</span><span>FLIGHT</span><span>'+(kind==='arr'?'FROM':'TO')+'</span><span>GATE</span><span>STATUS</span></div>'+rows.map(r=>'<button class="board-row'+(selection?.id===r.f.id?' selected':'')+'" data-flight-key="'+r.f.id+'" title="'+r.f.city+' · '+r.f.airline+'"><span class="time">'+O.hhmm(r.time)+'</span><span class="flight">'+(kind==='arr'?r.f.arrival:r.f.departure)+'</span><span class="city">'+r.f.city+'</span><span class="gate">'+r.f.gate+'</span><span class="status '+(['Landed','At gate','Approach','Boarding','Taxiing','Pushback','Airborne'].includes(r.status)?'live':'')+'">'+r.status+'</span></button>').join('');
+ if(markup!==boardMarkup){panel.innerHTML=markup;boardMarkup=markup;
+ if(focused)panel.querySelector('[data-flight-key="'+focused+'"]')?.focus({preventScroll:true});}
  if(selection&&tick!==detailTick){detailTick=tick;updateDetails(t)}
 }
 function init(onSelect){for(const k of ['arr','dep'])$(k==='arr'?'arrivals':'departures').onclick=()=>{kind=k;boardTick=-1;$('arrivals').classList.toggle('active',kind==='arr');$('departures').classList.toggle('active',kind==='dep');updateBoard(O.localSeconds())};$('flightBoard').onclick=e=>{const el=e.target.closest('[data-flight-key]');if(!el)return;const r=rows.find(x=>x.f.id===el.dataset.flightKey);if(r)onSelect(r.f,kind,true)}}

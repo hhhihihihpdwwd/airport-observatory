@@ -30,11 +30,11 @@ function axes(s){const nose=Math.sign(s.z-s.taxiZ)||1;return {nose,at:(x,u)=>poi
 function location(s,type,role){const a=axes(s),[len,span]=O.types[type],l=len/2,w=span/2;
  // Positive u is toward the nose. Contact piers lie on the nose side.
  const specs={
- gpu:[-9,l*.65,-52,65],belt:[13,-l*.50,48,57],bags:[27,-l*.50,60,45],
+ gpu:[-9,l*.65,-34,65],belt:[13,-l*.50,48,57],bags:[27,-l*.50,60,45],
  fuel:[-Math.max(18,w*.58),-2,-52,48],catering:[-12,l*.40,-40,77],
  water:[14,-l*.82,42,76],lav:[-12,-l*.82,-60,38],
  stairs:[11,l*.64,52,77],loader:[15,-l*.50,48,57],
- tug:[0,l+3,-26,77],bus:[22,l*.65,57,72],follow:[-30,39,-40,62]};
+ tug:[0,l+3,-26,77],bus:[22,l*.65,57,72],follow:[-30,39,-48,62]};
  const [x,u,bx,bu]=specs[role];return {target:a.at(x,u),base:a.at(bx,bu),lane:a.at(bx,u),axis:a,span};
 }
 function localJob(f,role,action,start,end){
@@ -100,7 +100,7 @@ for(const f of O.flights)for(const [path,start] of [[f.arrivalPath,f.approach],[
  for(const side of [-1,1])if(Math.abs(x-side*2260)<100)for(const row of [-1,1])if(Math.abs(z-row*225)<110)for(let k=-15;k<=15;k+=5)blocked.add(side+':'+row+':'+mod(Math.round((start+dt+k)/5),DAY/5));
 }
 function shuttlePath(s,trip,returning=false){
- const side=Math.sign(s.x),row=Math.sign(s.z),ax=axes(s),lane=row*(returning?229:221),sx=side*(1985+((Number(s.id.slice(1))-1)%4)*22),tx=s.x-18+trip*18;
+ const side=Math.sign(s.x),row=Math.sign(s.z),ax=axes(s),lane=row*(returning?229:221),sx=side*(1985+((Number(s.id.slice(1))-1)%4)*22+trip*7),tx=s.x-18+trip*18;
  const home=point(sx,row*(248+trip*14)),dest=point(tx,s.z+row*58),mid=point(tx,lane);
  const holdA=point(side*2200,lane),holdB=point(side*2320,lane);
  const p1=returning?[dest,mid,holdB]:[home,point(sx,lane),holdA],p2=returning?[holdB,holdA]:[holdA,holdB],p3=returning?[holdA,point(sx,lane),home]:[holdB,mid,dest];
@@ -147,9 +147,10 @@ function vehicleAt(j,u,f){
 }
 const jobs=[...plans.values()].flatMap(p=>p.jobs);
 function localTime(t,j){return t-Math.floor((t-j.start)/DAY)*DAY}
+const jobIndex=O.timeIndex(jobs,j=>j.start,j=>j.end),busIndex=O.timeIndex(shuttles,j=>j.start,j=>j.end);
 function vehicles(t){
- const result=[];for(const j of jobs){const u=localTime(t,j);if(u>j.end)continue;const v=vehicleAt(j,u,plans.get(j.flight).f);if(v)result.push(v)}
- for(const j of shuttles){const u=localTime(t,j);if(u>j.end)continue;const v=busAt(j,u);if(v)result.push(v)}
+ const result=[];for(const j of jobIndex(t)){const u=localTime(t,j);if(u>j.end)continue;const v=vehicleAt(j,u,plans.get(j.flight).f);if(v)result.push(v)}
+ for(const j of busIndex(t)){const u=localTime(t,j);if(u>j.end)continue;const v=busAt(j,u);if(v)result.push(v)}
  return result;
 }
 function status(f,t){const p=plans.get(f.id);const s=O.state(f,t);if(!s||!p)return null;const u=t-s.shift;const ts=p.tasks.map(task=>({...task,status:u<task.start?'pending':u>=task.end?'done':'active',progress:clamp((u-task.start)/(task.end-task.start))}));

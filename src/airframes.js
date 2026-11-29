@@ -10,7 +10,7 @@ const bodyColors={KL:'#69bfe7',D0:'#edca29',FX:'#e9e9ee',KE:'#79bbdf',AZ:'#397fc
 function mesh(type,code,tail){
  const key=type+code;if(cache.has(key))return cache.get(key);
  const [L,S]=O.types[type],m=V.models[type],r=m.body/2,l=L/2,w=S/2,faces=[],lines=[],points=[];
- const add=(p,c)=>faces.push({p,c});const line=(a,b,c,width=.14)=>lines.push({a,b,c,width});const ring=(u,rx,ry,h,n=12)=>Array.from({length:n},(_,i)=>{let a=i*2*Math.PI/n;return [Math.cos(a)*rx,u,h+Math.sin(a)*ry]});
+ const add=(p,c)=>{const [a,b,d]=p,ab=b.map((x,i)=>x-a[i]),ac=d.map((x,i)=>x-a[i]),n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]],l=Math.hypot(...n)||1;const center=[0,1,2].map(i=>p.reduce((v,q)=>v+q[i],0)/p.length);faces.push({p,c,center,shade:.78+.22*Math.abs(n[2]/l)+.07*n[0]/l})};const line=(a,b,c,width=.14)=>lines.push({a,b,c,width});const ring=(u,rx,ry,h,n=12)=>Array.from({length:n},(_,i)=>{let a=i*2*Math.PI/n;return [Math.cos(a)*rx,u,h+Math.sin(a)*ry]});
  const skin=bodyColors[code]||'#f1f2eb',wing='#b8c0c0',dark='#56646b',tailCol=tail||'#365b7a',base=m.high?3.4:r+1.15;
  function tube(rings,c,choose){for(let j=1;j<rings.length;j++)for(let i=0;i<rings[j].length;i++){let k=(i+1)%rings[j].length;add([rings[j-1][i],rings[j-1][k],rings[j][k],rings[j][i]],choose?choose(j,i):c)}}
  const rings=[[-l,.05],[-l+L*.055,.28],[-l+L*.15,.78],[-l+L*.25,1],[-L*.08,1],[L*.19,1],[l-L*.14,1],[l-L*.075,.72],[l-L*.03,.4],[l,.035]].map(([u,k])=>ring(u,r*k,r*k,base));
@@ -58,9 +58,8 @@ function render(ctx,project,camera,p,tail,light,t){
  const pr=v=>project(...transform(v));const depth=v=>{let q=transform(v);return q[2]*Math.cos(angle)+q[1]*Math.sin(angle)};
  const brightness=.46+.54*light.daylight;
  if(light.daylight>.05){const shadow=M.faces.filter((_,i)=>i%2===0);ctx.fillStyle='rgba(20,29,25,'+(.16*light.daylight)+')';ctx.beginPath();for(const f of shadow){let ps=f.p.map(v=>{let [x,z,y]=transform(v);return project(x+clamp(y*light.shadowX,-380,380),z+clamp(y*light.shadowZ,-380,380),0)});ctx.moveTo(...ps[0]);for(const q of ps.slice(1))ctx.lineTo(...q);ctx.closePath()}ctx.fill()}
- const list=M.faces.map(f=>{let d=f.p.reduce((n,v)=>n+depth(v),0)/f.p.length;return {f,d}}).sort((a,b)=>a.d-b.d);
- for(const {f} of list){let [a,b,c]=f.p,ab=b.map((x,i)=>x-a[i]),ac=c.map((x,i)=>x-a[i]),n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]],l=Math.hypot(...n)||1;
-  let k=(.78+.22*Math.abs(n[2]/l)+.07*n[0]/l)*brightness;polygon(ctx,f.p.map(pr),color(f.c,k))}
+ const list=M.faces.map(f=>{let d=depth(f.center);return {f,d}}).sort((a,b)=>a.d-b.d);
+ for(const {f} of list){let k=f.shade*brightness;polygon(ctx,f.p.map(pr),color(f.c,k))}
  if(flaps){for(const sign of [-1,1]){let w=M.S/2;polygon(ctx,[[sign*M.m.body*.8,M.rootBack+.6,M.wingH+.06],[sign*w*.60,M.rootBack+M.L*.05,M.wingH+.4],[sign*w*.60,M.rootBack+M.L*.05-M.L*.033,M.wingH-.45],[sign*M.m.body*.8,M.rootBack-M.L*.045,M.wingH-.3]].map(pr),color('#a1aaad',brightness))}}
  if(scale>.48)for(const l of M.lines){const a=pr(l.a),b=pr(l.b);ctx.strokeStyle=color(l.c,brightness);ctx.lineWidth=Math.max(.35,l.width*scale);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()}
  if(scale>.75&&M.L>33){const q=pr([0,M.L*.14,M.base+M.m.body*.5+.12]);ctx.save();ctx.translate(...q);ctx.rotate(a-Math.PI/2);ctx.font='600 '+Math.max(3,Math.min(11,scale*2.7))+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color(tail,brightness);ctx.fillText(f.code,0,0);ctx.restore()}
