@@ -1,0 +1,25 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import os
+import sys
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),headless=True,args=['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
+ page=b.new_page(viewport={'width':1440,'height':900},device_scale_factor=1)
+ errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
+ page.set_content(Path(sys.argv[1] if len(sys.argv)>1 else 'dist/preview.html').read_text());page.wait_for_function('window.AIRPORT_APP !== undefined',timeout=8000);page.wait_for_timeout(450)
+ assert page.locator('#standCount').inner_text()=='120';assert page.locator('#error').is_hidden();assert page.locator('#time').inner_text()!='--:--:--'
+ if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-overview.png'))
+ before=page.evaluate('AIRPORT_APP.camera.scale');page.locator('#plus').click();page.wait_for_timeout(200);assert page.evaluate('AIRPORT_APP.camera.scale')>before
+ page.locator('#tilt').click();assert page.evaluate('AIRPORT_APP.camera.angle')>0
+ page.locator('#top').click();assert page.evaluate('AIRPORT_APP.camera.angle')==0
+ page.locator('[data-target=T1]').click();page.wait_for_timeout(150)
+ xy=page.evaluate('AIRPORT_APP.project(AIRPORT_APP.world.stands[6].x,AIRPORT_APP.world.stands[6].z)'); rect=page.locator('#scene').bounding_box();page.mouse.click(rect['x']+xy[0],rect['y']+xy[1]);assert page.locator('#detailTitle').inner_text()=='Stand A07'
+ page.locator('#tilt').click();page.wait_for_timeout(200);
+ if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-detail.png'))
+ page.locator('#reset').click();assert page.evaluate('AIRPORT_APP.camera.x')==0
+ clock=page.locator('#time').inner_text();page.wait_for_timeout(1100);assert page.locator('#time').inner_text()!=clock
+ assert not errors,errors
+ page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(250);page.locator('#reset').click();assert page.locator('#scene').is_visible();assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+ assert not errors,errors
+ print('Browser checks passed: renderer, stats, zoom, views, stand selection, reset, real-time clock, responsive layout, no page errors.')
+ b.close()

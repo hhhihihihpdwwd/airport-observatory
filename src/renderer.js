@@ -1,0 +1,46 @@
+(function(root){
+const W=root.AIRPORT_WORLD;
+const color=s=>[parseInt(s.slice(1,3),16)/255,parseInt(s.slice(3,5),16)/255,parseInt(s.slice(5,7),16)/255];
+const data=[],faces=[];let seed=317;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296;
+function tri(a,b,c,col){const rgb=typeof col==='string'?color(col):col;for(const p of [a,b,c])data.push(...p,...rgb)}
+function quad(a,b,c,d,col){faces.push({pts:[a,b,c,d],col});tri(a,b,c,col);tri(a,c,d,col)}
+function rect(x,z,w,d,y,col){quad([x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2],col)}
+function line(x1,z1,x2,z2,width,y,col){const len=Math.hypot(x2-x1,z2-z1);if(!len)return;let dx=(z2-z1)/len*width/2,dz=-(x2-x1)/len*width/2;quad([x1+dx,y,z1+dz],[x2+dx,y,z2+dz],[x2-dx,y,z2-dz],[x1-dx,y,z1-dz],col)}
+function path(points,width,y,col){for(let i=1;i<points.length;i++){line(...points[i-1],...points[i],width,y,col);rect(...points[i],width,width,y,col)}}
+function box(x,z,w,d,h,col='#a3b2b1',base=0){const c=color(col),shade=k=>c.map(v=>v*k);let a=x-w/2,b=x+w/2,n=z-d/2,s=z+d/2,t=base+h;quad([a,t,n],[b,t,n],[b,t,s],[a,t,s],c);quad([a,base,s],[b,base,s],[b,t,s],[a,t,s],shade(.64));quad([a,base,n],[a,t,n],[b,t,n],[b,base,n],shade(.83));quad([a,base,n],[a,base,s],[a,t,s],[a,t,n],shade(.72));quad([b,base,n],[b,t,n],[b,t,s],[b,base,s],shade(.53));}
+function dashed(x1,z1,x2,z2,w,y,col,len=17,gap=15){let l=Math.hypot(x2-x1,z2-z1),dx=(x2-x1)/l,dz=(z2-z1)/l;for(let i=0;i<l;i+=len+gap){let j=Math.min(i+len,l);line(x1+dx*i,z1+dz*i,x1+dx*j,z1+dz*j,w,y,col)}}
+function world(){
+ rect(0,0,18000,18000,-2,'#52634a');
+ for(let x=-6000;x<6000;x+=95)for(let z=-3300;z<3300;z+=85){const b=rand();rect(x+rand()*12,z+rand()*12,93,83,-1.8,[.30+b*.045,.37+b*.045,.25+b*.035])}
+ // Mown strips and the airport perimeter.
+ rect(0,0,6200,2740,-1,'#697454');for(let z=-1350;z<1350;z+=42)rect(0,z,6190,20,-.9,'#66714f');
+ for(let s of [-1,1]){rect(0,s*1430,6200,9,0,'#7c8070');rect(s*3100,0,9,2860,0,'#7c8070');}
+ for(const a of W.aprons){rect(a.x,a.z,a.w,a.d,0,'#8e918a');for(let x=a.x-a.w/2+40;x<a.x+a.w/2;x+=44)line(x,a.z-a.d/2,x,a.z+a.d/2,.8,.03,'#797e77');for(let z=a.z-a.d/2+35;z<a.z+a.d/2;z+=42)line(a.x-a.w/2,z,a.x+a.w/2,z,.8,.03,'#797e77')}
+ for(const r of W.roads){path(r.points,r.width+3,.12,'#515a59');path(r.points,r.width,.14,'#69706e');for(let i=1;i<r.points.length;i++)dashed(...r.points[i-1],...r.points[i],.45,.16,'#c7c8b7',4,4)}
+ for(const t of W.taxiways)path(t.points,t.width+10,.16,'#555d58');for(const t of W.taxiways)path(t.points,t.width,.18,'#676e6a');
+ for(const t of W.taxiways){for(let i=1;i<t.points.length;i++)line(...t.points[i-1],...t.points[i],1.2,.22,'#d7bd64')}
+ for(const r of W.runways){rect(r.x,r.z,r.length+180,82,.24,'#696e68');rect(r.x,r.z,r.length,r.width,.26,'#353e40');for(let side of [-1,1]){line(-1994,r.z+side*28,1994,r.z+side*28,1.3,.28,'#e1e2d9');for(let i=0;i<6;i++)rect(side*1965,r.z-21+i*8.4,28,2.7,.3,'#e1e2d9');for(let i=0;i<3;i++){rect(side*(1750-i*140),r.z-15,25,2.6,.3,'#d8dbd2');rect(side*(1750-i*140),r.z+15,25,2.6,.3,'#d8dbd2')}rect(side*1600,r.z-13,42,5,.3,'#e1e2d9');rect(side*1600,r.z+13,42,5,.3,'#e1e2d9')}
+ dashed(-1900,r.z,1900,r.z,1.7,.3,'#e0e0d9',30,30);}
+ for(const s of W.stands){const wide=s.size==='wide',w=wide?77:56,d=wide?104:82;rect(s.x,s.z,w,d,.31,'#9b9d94');for(let sign of [-1,1]){line(s.x+sign*w/2,s.z-d/2,s.x+sign*w/2,s.z+d/2,1.1,.34,'#c9b36b');line(s.x-w/2,s.z+sign*d/2,s.x+w/2,s.z+sign*d/2,1.1,.34,'#c9b36b')}
+ line(s.x,s.z,s.x,s.taxiZ,1.15,.36,'#dbc36a');line(s.x-6,s.z+(s.heading===0?-1:1)*20,s.x+6,s.z+(s.heading===0?-1:1)*20,1.2,.36,'#f3d16e');
+ if(s.kind==='contact'){const b=s.side;box(s.x+13,s.pierZ+b*45,9,20,5,'#b4c3bf',5);box(s.x+13,s.pierZ+b*67,9,30,4,'#a7b5b4',5);box(s.x+7,s.pierZ+b*83,18,8,4,'#b0c1c1',5);box(s.x+13,s.pierZ+b*61,2.5,2.5,5,'#6a7777')}
+ }
+ for(const b of W.buildings){rect(b.x+9,b.z+11,b.w+10,b.d+10,.4,'#626b63');box(b.x,b.z,b.w,b.d,b.h,b.type==='pier'?'#aab9ba':b.type==='cargo'?'#909d9c':'#a0aeac');if(b.type==='pier'){box(b.x,b.z,b.w-12,9,1.7,'#c8d1cc',b.h);for(let x=b.x-b.w/2+38;x<b.x+b.w/2;x+=62){box(x,b.z,31,17,1.2,'#778d92',b.h+.1);for(let side of [-1,1])box(x,b.z+side*(b.d/2+.2),40,.8,4,'#526d75',b.h-7)}}else if(b.type==='tower'){box(b.x,b.z,52,52,10,'#78929a',b.h);box(b.x,b.z,56,56,2,'#cad2ce',b.h+10)}else{for(let x=b.x-b.w/2+24;x<b.x+b.w/2-10;x+=45)box(x,b.z,19,12,2,'#78898c',b.h);}}
+ // Staging lots, service buildings, perimeter vegetation.
+ for(let side of [-1,1])for(let i=0;i<14;i++){let x=side*(3150+rand()*170),z=-1300+i*195;box(x,z,9,9,11,'#465b41');}
+}
+world();
+const vs=`attribute vec3 aPos;attribute vec3 aColor;uniform vec2 center;uniform vec2 viewport;uniform float scale;uniform float angle;varying vec3 vColor;void main(){float x=aPos.x-center.x;float z=aPos.z-center.y;float y=aPos.y;float c=cos(angle);float s=sin(angle);float sy=z*c-y*s;float depth=-(y*c+z*s)/12000.0;gl_Position=vec4(x*scale*2.0/viewport.x,-sy*scale*2.0/viewport.y,depth,1.0);vColor=aColor;}`;
+const fs=`precision mediump float;varying vec3 vColor;void main(){gl_FragColor=vec4(vColor,1.0);}`;
+class AirportRenderer{
+ constructor(canvas){this.canvas=canvas;const gl=this.gl=canvas.getContext('webgl',{antialias:true,alpha:false,preserveDrawingBuffer:true});if(!gl)throw Error('WebGL unavailable');const shader=(type,source)=>{let sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh};const p=this.program=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,vs));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));gl.useProgram(p);let buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);for(const [attr,off] of [['aPos',0],['aColor',12]]){let a=gl.getAttribLocation(p,attr);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,off)}this.uniform={};for(const k of ['center','viewport','scale','angle'])this.uniform[k]=gl.getUniformLocation(p,k);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(.32,.39,.29,1);}
+ render(c,w,h,dpr){const gl=this.gl;gl.viewport(0,0,this.canvas.width,this.canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform2f(this.uniform.center,c.x,c.z);gl.uniform2f(this.uniform.viewport,w,h);gl.uniform1f(this.uniform.scale,c.scale);gl.uniform1f(this.uniform.angle,c.angle);gl.drawArrays(gl.TRIANGLES,0,data.length/6)}
+}
+// Portable fallback: project the same 3D mesh onto a canvas, drawing ground first
+// and elevated geometry back-to-front. WebGL remains the preferred renderer.
+class CanvasAirportRenderer {
+ constructor(canvas){this.canvas=canvas;this.ctx=canvas.getContext('2d');if(!this.ctx)throw Error('Canvas unavailable');this.mode='Canvas 3D projection';this.ground=[];this.elevated=[];for(const f of faces){const pts=f.pts,rgb=typeof f.col==='string'?color(f.col):f.col;const col=`rgb(${rgb.map(v=>Math.round(v*255)).join(',')})`;const y=pts.reduce((a,p)=>a+p[1],0)/pts.length,z=pts.reduce((a,p)=>a+p[2],0)/pts.length;(pts.every(p=>p[1]<.5)?this.ground:this.elevated).push({pts,col,y,z});}this.ground.sort((a,b)=>a.y-b.y);}
+ render(c,w,h,dpr){const ctx=this.ctx,co=Math.cos(c.angle),si=Math.sin(c.angle),scale=c.scale;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#52634a';ctx.fillRect(0,0,w,h);const proj=p=>[w/2+(p[0]-c.x)*scale,h/2+((p[2]-c.z)*co-p[1]*si)*scale];const paint=t=>{const ps=t.pts.map(proj),xs=ps.map(p=>p[0]),ys=ps.map(p=>p[1]);if(Math.max(...xs)<0||Math.min(...xs)>w||Math.max(...ys)<0||Math.min(...ys)>h)return;ctx.beginPath();ctx.moveTo(...ps[0]);for(const p of ps.slice(1))ctx.lineTo(...p);ctx.closePath();ctx.fillStyle=t.col;ctx.fill();};for(const t of this.ground)paint(t);this.elevated.sort((a,b)=>(a.y-b.y)*co+(a.z-b.z)*si);for(const t of this.elevated)paint(t);}
+}
+root.AirportRenderer=AirportRenderer;root.CanvasAirportRenderer=CanvasAirportRenderer;
+})(globalThis);
