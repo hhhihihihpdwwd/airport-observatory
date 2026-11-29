@@ -24,3 +24,6 @@ A deterministic fictional daily timetable, runway and gate scheduling, taxi rout
 
 ## Phase 3 — Living Airport v0.3.0
 Rotation-linked deterministic service jobs, animated aircraft bridge and apron equipment, passenger shuttles with reserved crossing trajectories, representative crew and passengers, service vehicle inspector, ground activity layer and turnaround details. Distributed local service pools are a simplified model; crew and passenger visuals are representative, and ground vehicles are simplified projected geometry pending Phase 4. Timetable and runway scheduling remain unchanged. Night cargo is included. No random events or operational real-world data.
+
+## Phase 4 — Observatory v0.4.0
+Procedural 3D aircraft families (18 types), simplified airline-inspired color schemes, surface grain and detailed infrastructure, gear/flap/propeller effects, solar shadows, runway and apron night lighting, optional daylight/night previews, virtual cameras, automatic cinema/ambient mode, search and airport statistics. Original code-generated geometry and materials, not real satellite imagery, licensed airline texture packs or photogrammetry. The fixed daily operational schedule and ground service system remain unchanged.

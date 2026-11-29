@@ -28,7 +28,13 @@ jobs:
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
       - run: node scripts/preview.cjs
-      - run: python tests/browser.py
+      - run: mkdir -p screenshots && SCREENSHOT_DIR=screenshots python tests/browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: observatory-browser-screenshots
+          path: screenshots
+          retention-days: 7
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
@@ -56,7 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           base="https://hhhihihihpdwwd.github.io/airport-observatory"
-          for file in index.html src/style.css src/world.js src/renderer.js src/operations.js src/ground.js src/ground-view.js src/flight-view.js src/app.js; do
+          for file in index.html src/style.css src/world.js src/renderer.js src/operations.js src/ground.js src/ground-view.js src/flight-view.js src/visual.js src/airframes.js src/observatory.js src/app.js; do
             ok=0
             for attempt in {1..12}; do
               if curl --fail --silent --show-error --location --max-time 15 "$base/$file?revision=${GITHUB_SHA}" -o /tmp/airport-live-file && cmp -s "$file" /tmp/airport-live-file; then
