@@ -11,6 +11,7 @@ function aircraft(ctx,project,camera,p,selected,t){
  const shape=(points,c,st)=>polygon(ctx,points.map(([x,y])=>tr(x,y)),c,st);
  const wide=span>40,prop=f.type==='Q400',big=f.type==='A380'||f.type.startsWith('B747'),l=length/2,w=span/2,body=wide?4.2:2.6,tail=colors[f.code]||'#365b7a';
  if(camera.scale>=.25){root.AIRPORT_AIRFRAMES.render(ctx,project,camera,p,tail,root.AIRPORT_OBSERVATORY.light,t);if(selected){ctx.strokeStyle='#b8f5d0';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,Math.max(12,span*scale*.63),0,Math.PI*2);ctx.stroke()}}else{
+ const night=root.AIRPORT_OBSERVATORY.light.dark;ctx.save();ctx.globalAlpha=1-.36*night;
  if(p.y>1){ctx.fillStyle='#13211965';ctx.beginPath();ctx.ellipse(gx,gy,Math.max(3,span*camera.scale*.3),Math.max(2,length*camera.scale*.12),0,0,Math.PI*2);ctx.fill();}
  if(selected){ctx.strokeStyle='#b8f5d0';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,Math.max(12,span*scale*.63),0,Math.PI*2);ctx.stroke()}
  const sweep=prop?0:span*.22,rootY=length*.10;
@@ -20,6 +21,7 @@ function aircraft(ctx,project,camera,p,selected,t){
  shape([[0,l],[-body,l-6],[-body,-l+8],[0,-l],[body,-l+8],[body,l-6]],f.code==='KL'?'#65c3e6':f.code==='D0'?'#f0d846':'#f5f5ee','#576267');
  shape([[-body,-l+12],[body,-l+12],[body*.6,-l+3],[0,-l],[-body*.6,-l+3]],tail);
  if(scale>.24){shape([[-body*.7,l-6],[body*.7,l-6],[body*.65,l-9],[-body*.65,l-9]],'#354650');const a=tr(-w,rootY-sweep),b=tr(w,rootY-sweep);ctx.fillStyle='#f46c6c';ctx.fillRect(a[0]-1,a[1]-1,2,2);ctx.fillStyle='#7bec9c';ctx.fillRect(b[0]-1,b[1]-1,2,2);}
+ ctx.restore();if(night>.35&&p.state!=='At gate'){for(const [x,c] of [[-w,'#ff6165'],[w,'#6cffab']]){const a=tr(x,rootY-sweep);ctx.fillStyle=c;ctx.fillRect(a[0]-.6,a[1]-.6,1.2,1.2)}}
  }
  if(selected||camera.scale>.5&&p.state!=='At gate'){ctx.font='600 10px system-ui';ctx.textAlign='center';ctx.textBaseline='top';const text=p.flight+' · '+Math.round(p.speed)+' km/h';const width=ctx.measureText(text).width+8;ctx.fillStyle='#142024e6';ctx.fillRect(sx-width/2,sy+Math.max(9,length*scale*.6),width,15);ctx.fillStyle='#f2e5ad';ctx.fillText(text,sx,sy+Math.max(10,length*scale*.6)+2)}
 }

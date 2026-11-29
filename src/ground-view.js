@@ -2,11 +2,12 @@
 (function(root){
 const G=root.AIRPORT_GROUND,O=root.AIRPORT_OPS,W=root.AIRPORT_WORLD,$=id=>document.getElementById(id);
 let visible=true,lastTick=-1,selectedVehicle=null,cache=[],stagedCache=[],standsCache=[],standMap=new Map(),painted=[],lastT=-Infinity;
-function polygon(ctx,pts,fill,stroke){ctx.beginPath();for(let i=0;i<pts.length;i++)i?ctx.lineTo(...pts[i]):ctx.moveTo(...pts[i]);ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=.6;ctx.stroke()}}
+function tone(hex){const d=root.AIRPORT_OBSERVATORY?.light.dark||0;if(!d||!/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(hex))return hex;const k=1-.48*d;return '#'+[1,3,5].map(i=>Math.round(parseInt(hex.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('')+hex.slice(7)}
+function polygon(ctx,pts,fill,stroke){ctx.beginPath();for(let i=0;i<pts.length;i++)i?ctx.lineTo(...pts[i]):ctx.moveTo(...pts[i]);ctx.closePath();ctx.fillStyle=tone(fill);ctx.fill();if(stroke){ctx.strokeStyle=tone(stroke);ctx.lineWidth=.6;ctx.stroke()}}
 function bar(ctx,project,a,b,width,h,color){let dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l*width/2,nz=dx/l*width/2;polygon(ctx,[[a.x+nx,a.z+nz],[b.x+nx,b.z+nz],[b.x-nx,b.z-nz],[a.x-nx,a.z-nz]].map(p=>project(...p,h)),color,'#445056')}
 function point(x,z){return {x,z}}
 function mix(a,b,q){return point(a.x+(b.x-a.x)*q,a.z+(b.z-a.z)*q)}
-function dot(ctx,project,x,z,size,color,y=0){const p=project(x,z,y);ctx.fillStyle=color;ctx.beginPath();ctx.arc(...p,Math.max(.7,size),0,Math.PI*2);ctx.fill()}
+function dot(ctx,project,x,z,size,color,y=0){const p=project(x,z,y);ctx.fillStyle=tone(color);ctx.beginPath();ctx.arc(...p,Math.max(.7,size),0,Math.PI*2);ctx.fill()}
 function refresh(t){if(Math.abs(t-lastT)<.045)return;lastT=t;cache=G.vehicles(t);standsCache=G.activeStands(t);standMap=new Map(standsCache.map(x=>[x.p.f.gate,x]));if(Math.floor(t)!==lastTick){lastTick=Math.floor(t);stagedCache=G.staged(cache);$('vehicleCount').textContent=cache.length;$('serviceCount').textContent=standsCache.filter(x=>x.status.active.length).length;$('busCount').textContent=cache.filter(v=>v.role==='bus').length;if(selectedVehicle)updateVehicle(selectedVehicle,t)}}
 function bridge(ctx,project,camera,s,entry){
  const side=s.side,a=point(s.x+13,s.pierZ+side*47),rest=point(s.x+30,s.pierZ+side*62);
@@ -60,6 +61,7 @@ function vehicle(ctx,project,camera,v,parked=false){
  if(scale>.7){for(const sign of [-1,1])for(const yy of [-l*.29,l*.29])rect(sign*w*.48,yy,.48,1.05,.35,'#253033',null)}
  if(!parked&&v.stage==='Working'&&v.role==='fuel'){const f=O.flights.find(f=>f.id===v.flight);if(f){const a=G.axes(f.stand).at(-6,-2);bar(ctx,project,point(v.x,v.z),a,.45,.2,'#303a3d')}}
  if(!parked&&v.stage==='Working'&&v.role==='gpu'){const f=O.flights.find(f=>f.id===v.flight);if(f){const a=G.axes(f.stand).at(-3,10);bar(ctx,project,point(v.x,v.z),a,.25,.1,'#bdad4e')}}
+ if(!parked&&v.speed>0&&root.AIRPORT_OBSERVATORY.light.dark>.35){for(const x of [-w*.31,w*.31]){const p=tr(x,l*.47,1.1);ctx.fillStyle='#ffefc3';ctx.beginPath();ctx.arc(...p,Math.max(.7,scale*.21),0,Math.PI*2);ctx.fill()}}
  if(selectedVehicle?.id===v.id){ctx.strokeStyle='#e6c553';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,Math.max(8,l*scale*.72),0,Math.PI*2);ctx.stroke()}
 }
 function drawBelow(ctx,project,camera,w,h,t){refresh(t);if(!visible)return;for(const s of W.stands){if(s.kind!=='contact')continue;const [x,y]=project(s.x,s.z);if(x>-100&&x<w+100&&y>-100&&y<h+100)bridge(ctx,project,camera,s,standMap.get(s.id))}}

@@ -28,7 +28,13 @@ jobs:
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
       - run: node scripts/preview.cjs
-      - run: python tests/browser.py
+      - run: mkdir -p screenshots && SCREENSHOT_DIR=screenshots python tests/browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: observatory-browser-screenshots
+          path: screenshots
+          retention-days: 7
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:

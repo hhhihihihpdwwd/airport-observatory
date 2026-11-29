@@ -34,7 +34,7 @@ function setLight(mode){lightMode=mode;updateLight(new Date(),true);api.request(
 function applyCam(c,smooth=false){api.clearSelection();currentCamera=c.id;$('cameraMode').value=c.id;target=smooth?{...c,scale:c.scale||api.fit()}:null;if(!smooth){Object.assign(api.camera,{x:c.x,z:c.z,scale:c.scale||api.fit()});api.setView(c.angle);api.request()}}
 function stopMotion(){cinema=false;target=null;$('cinema').classList.remove('active');$('cinema').setAttribute('aria-pressed','false')}
 function selectCam(id){stopMotion();const c=V.cameras.find(x=>x.id===id);if(c)applyCam(c)}
-function setAmbient(on){ambient=on;document.body.classList.toggle('ambient',on);$('ambient').setAttribute('aria-pressed',String(on));$('ambientExit').hidden=!on;api.request();if(on){cinema=true;nextShot=0;$('cinema').classList.add('active');$('cinema').setAttribute('aria-pressed','true')}else stopMotion()}
+function setAmbient(on){ambient=on;document.body.classList.toggle('ambient',on);$('ambient').setAttribute('aria-pressed',String(on));$('ambientExit').hidden=!on;api.request();if(on){cinema=true;nextShot=0;$('cinema').classList.add('active');$('cinema').setAttribute('aria-pressed','true')}else{stopMotion();applyCam(V.cameras[0]);}}
 function tick(t,now=performance.now()){
  updateLight();updateStats(t);
  if(cinema&&now>=nextShot){nextShot=now+18000;let a=O.active(t).filter(p=>p.state==='Landing'||p.state==='Take-off'||p.state==='Approach'||p.state==='Pushback');
