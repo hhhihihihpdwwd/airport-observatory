@@ -46,6 +46,11 @@ for(const side of [-1,1]){
  road('perimeter '+side,[[side*3040,-1150],[side*3040,1150]],13);
  road('cargo service '+side,[[side*2450,side*995],[side*3040,side*995]],12);
 }
+// Dedicated apron shuttle roads. Main taxiway crossings are controlled by ground scheduling.
+for(const side of [-1,1])for(const row of [-1,1]){
+ road('shuttle '+side+' '+row,[[side*1970,row*225],[side*2940,row*225]],15);
+ for(let i=0;i<4;i++)road('bus staging '+side+' '+row+' '+i,[[side*(1985+i*22),row*225],[side*(1985+i*22),row*285]],6);
+}
 building('TOWER',-110,0,33,33,76,'tower');
 // Tower in a central island; main cross taxiway is x=0.
 building('FIRE STATION',135,0,120,54,13,'utility');
