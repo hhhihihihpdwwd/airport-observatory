@@ -72,7 +72,7 @@ function landside(){
 function transportMesh(kind,col){
  const start=data.length,faceStart=faces.length;const l=kind==='train'?22:kind==='bus'?12:kind==='van'?5.7:4.5,w=kind==='train'?2.9:kind==='bus'?2.55:1.85,h=kind==='train'?3.7:kind==='bus'?3.1:kind==='van'?2.25:1.38;
  box(0,0,w,l,h-.35,col,.35);box(0,0,w-.12,l*.66,.32,'#526a76',h);for(const s of [-1,1]){box(s*w*.5,0,.045,l*.65,.52,'#344e5b',h-.64);if(kind==='train'||kind==='bus')for(let u=-l*.32;u<l*.34;u+=2.1)box(s*w*.51,u,.07,.12,.55,'#c4cbd0',h-.64);for(const u of [-l*.31,l*.31])box(s*w*.44,u,.23,.7,.60,'#232a2e',.05)}
- box(0,-l*.5,.9,.09,.28,'#b6d2dd',h-.66);box(0,l*.5,w*.8,.08,.14,'#923d38',.65);
+ box(0,l*.5,.9,.09,.28,'#b6d2dd',h-.66);box(0,-l*.5,w*.8,.08,.14,'#923d38',.65);
  // The static helper uses world x/y/z; vehicle forward is local positive z.
  const d=new Float32Array(data.splice(start));faces.splice(faceStart);return {key:'land/'+kind+'/'+col,data:d};
 }
@@ -127,7 +127,7 @@ class AirportRenderer{
   const gl=this.gl,u=this.uniform,C=root.AIRPORT_CAMERA,q=C.optics(c,w,h),M=root.AIRPORT_MESHES,G=root.AIRPORT_GROUND,O=root.AIRPORT_OPS,GV=root.AIRPORT_GROUND_VIEW;
   gl.viewport(0,0,this.canvas.width,this.canvas.height);gl.clearColor((q.perspective?.58:.32)*(.25+.75*light.daylight),(q.perspective?.69:.39)*(.30+.70*light.daylight),(q.perspective?.76:.29)*(.39+.61*light.daylight),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.uniform2f(u.center,c.x,c.z);gl.uniform2f(u.viewport,w,h);gl.uniform1f(u.scale,c.scale);gl.uniform2f(u.yawCS,q.cy,q.sy);gl.uniform2f(u.pitchCS,q.co,q.si);gl.uniform1f(u.dist,q.D);gl.uniform1f(u.nearPlane,q.near);gl.uniform1f(u.farPlane,q.far);gl.uniform1f(u.perspective,q.perspective?1:0);gl.uniform1f(u.isModel,0);gl.uniform1f(u.daylight,light.daylight);gl.uniform1f(u.emissive,0);gl.uniform1f(u.cutEnabled,0);gl.uniform1f(u.shadow,0);gl.uniform1f(u.textured,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.white);gl.uniform1i(u.livery,0);
-  this.bind(this.static);gl.drawArrays(gl.TRIANGLES,0,this.static.count);if(light.dark>.12&&c.gpuModels){gl.uniform1f(u.emissive,1);this.bind(this.nightLights);gl.drawArrays(gl.TRIANGLES,0,this.nightLights.count);gl.uniform1f(u.emissive,0);}this.drawn={aircraft:0,vehicles:0,bridges:0,imported:0,branded:0,docked:0,openHatches:0,connectedStairs:0,connectedBelts:0,fuelHoses:0,gpuCables:0,groundActors:0,aircraftLights:0};
+  this.bind(this.static);gl.drawArrays(gl.TRIANGLES,0,this.static.count);if(light.dark>.12){gl.uniform1f(u.emissive,1);this.bind(this.nightLights);gl.drawArrays(gl.TRIANGLES,0,this.nightLights.count);gl.uniform1f(u.emissive,0);}this.drawn={aircraft:0,vehicles:0,bridges:0,imported:0,branded:0,docked:0,openHatches:0,connectedStairs:0,connectedBelts:0,fuelHoses:0,gpuCables:0,groundActors:0,aircraftLights:0};
   if(root.AIRPORT_LANDSIDE){gl.uniform1f(u.isModel,1);for(const v of root.AIRPORT_LANDSIDE.active(t)){const pos=C.project(c,w,h,v.x,v.z,0);if(pos[0]<-70||pos[0]>w+70||pos[1]<-70||pos[1]>h+70)continue;const key=v.kind+'/'+v.color;if(!transportCache.has(key))transportCache.set(key,transportMesh(v.kind,v.color));this.instance(transportCache.get(key),v.x,v.z,.22,v.heading); }gl.uniform1f(u.isModel,0);}
   if(!c.gpuModels||!M)return;
   const seen=(x,z,y=0,margin=150)=>{const a=C.project(c,w,h,x,z,y);return a[0]>-margin&&a[0]<w+margin&&a[1]>-margin&&a[1]<h+margin};

@@ -9,7 +9,7 @@ const roads=[
 ];
 const buildings=[
  ['Airport Central',4220,2220,300,115,22,'station'],['P1',3760,1910,205,158,24,'parking'],['P2',4670,1910,220,155,27,'parking'],
- ['Nordhaven Airport Hotel',5350,1950,185,95,34,'hotel'],['Car rental',5350,2360,240,100,12,'rental'],
+ ['Nordhaven Airport Hotel',5350,1950,185,95,34,'hotel'],['Car rental',5350,2440,240,100,12,'rental'],
  ['Logistics centre',5660,2650,330,160,20,'logistics'],['Bus terminal',4220,1920,260,55,7,'bus'],
  ['Airport offices',3830,2400,170,95,23,'office'],['Utilities',4650,2450,120,90,9,'utility']
 ].map(([name,x,z,w,d,h,kind])=>({name,x,z,w,d,h,kind}));
@@ -25,7 +25,7 @@ const busRoute=path([[5800,1750],[4900,1750],[4900,2050],[4220,2050],[3600,2050]
 const busStop=900+300+680;
 const palette=['#d8dcdd','#283c4c','#68747b','#a84137','#d3c4a4','#4c655b'];
 function active(t){t=mod(t,DAY);const h=t/3600,peak=h>=6&&h<23,objects=[];
- for(const [idx,p] of [avenue,loop,highway].entries())for(let lane=0;lane<2;lane++)for(let i=0;i<(peak?12:5);i++){const speed=idx===2?21:idx===0?13:8,phase=mod(t*speed+i*p.len/(peak?12:5)+idx*99,p.len),pos=at(p,lane?p.len-phase:phase,lane?-3.2:3.2);if(lane)pos.heading+=180;objects.push({...pos,id:'car-'+idx+'-'+lane+'-'+i,kind:i%9===0?'van':'car',color:palette[i%palette.length]})}
+ for(const [idx,p] of [avenue,loop,highway].entries())for(let lane=0;lane<2;lane++)for(let i=0;i<(peak?12:5);i++){const speed=idx===2?21:idx===0?13:8,phase=mod(t*speed+i*p.len/(peak?12:5)+idx*99,p.len),pos=at(p,lane?p.len-phase:phase,lane?3.2:-3.2);if(lane)pos.heading+=180;objects.push({...pos,id:'car-'+idx+'-'+lane+'-'+i,kind:i%9===0?'van':'car',color:palette[i%palette.length]})}
  const b=mod(t,1800),bd=b<240?busStop*b/240:b<330?busStop:busStop+(busRoute.len-busStop)*(b-330)/180;
  if(b<510)objects.push({...at(busRoute,bd,3),id:'bus',kind:'bus',color:'#447f9a',stopped:b>=240&&b<330});
  for(let dir=0;dir<2;dir++){const q=mod(t+dir*300,600),start=dir?6000:3100,end=dir?3100:6000,station=4220;let x=q<100?start+(station-start)*q/100:q<145?station:station+(end-station)*Math.min(1,(q-145)/155);if(q<300)for(let i=0;i<4;i++)objects.push({id:'train-'+dir+'-'+i,kind:'train',x:x+(dir?1:-1)*i*23,z:2340+dir*10,heading:dir?270:90,color:'#e6e9e4',stopped:q>=100&&q<145})}
