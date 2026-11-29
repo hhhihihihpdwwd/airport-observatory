@@ -14,13 +14,47 @@ function surface(mesh,u,h,side,radius){let best=-Infinity;
   const v=((h-y0)*dz2-(u-z0)*dy2)/det,w=(dy1*(u-z0)-dz1*(h-y0))/det;if(v<-.00001||w<-.00001||v+w>1.00001)continue;
   const x=side*(d[a]+v*(d[b]-d[a])+w*(d[c]-d[a]));if(x>radius*.35&&x<radius*1.35)best=Math.max(best,x)
  }}return Number.isFinite(best)?best:null}
-function profile(type,mesh,L){const key=type+'/'+(mesh.parts?'imported':'fallback');if(cache.has(key))return cache.get(key);const [sill,lower,body]=specs[type],r=body/2;
+// Fit lower hold opening to the real sidewall, not the belly.
+function cargoProfile(mesh,u,sill,lower,r,w,h){
+ let best=null;const target=Math.max(lower+h/2,sill-.28);
+ for(let y=Math.max(.85,lower);y<=sill+2.5;y+=.15){
+  const center=surface(mesh,u,y+h*.5,1,r),edge=[surface(mesh,u-w*.43,y+.08,1,r),surface(mesh,u+w*.43,y+.08,1,r),surface(mesh,u-w*.43,y+h-.08,1,r),surface(mesh,u+w*.43,y+h-.08,1,r)];
+  if(center===null||edge.some(x=>x===null||x<r*.57)||center<r*.76)continue;
+  const score=Math.abs(y+h/2-target)+Math.abs(center-r)*.18;
+  if(!best||score<best.score)best={x:Math.max(center,...edge),u,y,w,h,side:1,radius:r,score,fitted:true};
+ }
+ if(best)return best;
+ const y=Math.max(lower,sill-h*.72),x=surface(mesh,u,y+h*.5,1,r);
+ return {x:x??r*.95,u,y,w,h,side:1,radius:r,fitted:x!==null};
+}
+// Vertical triangle intersection for the lower wing surface.
+function underside(mesh,x,u){let best=Infinity;for(const part of pieces(mesh)){if(part.gear)continue;const d=part.data,k=part.stride||6;for(let i=0;i<d.length;i+=k*3){
+ const a=i,b=i+k,c=i+2*k,dx1=d[b]-d[a],dz1=d[b+2]-d[a+2],dx2=d[c]-d[a],dz2=d[c+2]-d[a+2],det=dx1*dz2-dx2*dz1;if(Math.abs(det)<1e-8)continue;
+ const v=((x-d[a])*dz2-(u-d[a+2])*dx2)/det,w=(dx1*(u-d[a+2])-dz1*(x-d[a]))/det;if(v<0||w<0||v+w>1)continue;
+ const y=d[a+1]+v*(d[b+1]-d[a+1])+w*(d[c+1]-d[a+1]);if(y>.65&&y<best)best=y;
+ }}return Number.isFinite(best)?best:null}
+function fuelProfile(mesh,L,S,r,sill){let best=null;for(const x of [-Math.max(r+1.5,S*.115),-Math.max(r+1.8,S*.15),-S*.20,-S*.25])for(const u of [L*.035,0,-L*.04,L*.09,-L*.10]){const y=underside(mesh,x,u);if(y===null||y<1.0||y>sill+4)continue;const score=y-.12*Math.abs(x)-.025*Math.abs(u);if(!best||score>best.score)best={x,u,y,fitted:true,score}}if(best)return best;return {x:-Math.max(r+1.5,S*.21),u:0,y:sill*.76,fitted:false}}
+function gpuProfile(mesh,L,r,sill){for(const u of [L*.30,L*.25,L*.35])for(const y of [sill*.65,sill*.77,sill*.9,sill+0.5,sill+1.0,sill+1.5]){const x=surface(mesh,u,y,-1,r);if(x!==null&&x>r*.53)return {x:-x,u,y,fitted:true}}return {x:-r*.85,u:L*.30,y:sill*.78,fitted:false}}
+function local(p,v){const a=p.heading*Math.PI/180,c=Math.cos(a),s=Math.sin(a),dx=v.x-p.x,dz=v.z-p.z;return {x:dx*c+dz*s,u:dx*s-dz*c,y:v.y-(p.y||0)}}
+function serviceRoute(p,vehicle,port,kind,len){
+ const start=world(vehicle,0,-len*.34,kind==='gpu'?.85:1.04),a=local(p,start),ground=.46;
+ const side=Math.sign(port.x)||-1,clear=kind==='gpu'?port.x+side*.65:port.x;
+ // Both services stay on the same side of the aircraft. GPU approaches the
+ // sidewall horizontally from outside; fuel approaches the wing from below.
+ const outside=side*Math.max(Math.abs(a.x),Math.abs(clear)+1);
+ const points=[start,world(p,a.x,a.u,ground),world(p,outside,a.u,ground),world(p,outside,port.u,ground),world(p,clear,port.u,ground)];
+ if(kind==='gpu')points.push(world(p,clear,port.u,port.y));
+ points.push(world(p,port.x,port.u,port.y));
+ return points.filter((v,i)=>!i||Math.hypot(v.x-points[i-1].x,v.z-points[i-1].z,v.y-points[i-1].y)>.025)
+}
+function profile(type,mesh,L,S){const key=type+'/'+(mesh.parts?'imported':'fallback');if(cache.has(key))return cache.get(key);const [sill,lower,body]=specs[type],r=body/2;
  // Imported variants can be a different length from the old scheduling dimensions.
  let min=Infinity,max=-Infinity;for(const part of pieces(mesh)){if(part.gear)continue;const d=part.data,k=part.stride||6;for(let i=0;i<d.length;i+=k){min=Math.min(min,d[i+2]);max=Math.max(max,d[i+2])}}
  const length=Number.isFinite(max-min)&&max-min>L*.65&&max-min<L*1.35?max-min:L,mid=Number.isFinite(max+min)?(max+min)/2:0;
  const door=(side,u,y,w,h)=>{let x=surface(mesh,u,y+h*.52,side,r);if(x===null)x=r*.91;return {x:side*x,u,y,w,h,side,radius:r}};
  const cargoWide=type.endsWith('F')?body*.49:body*.37, cargoHeight=type.endsWith('F')?1.7:Math.max(.92,body*.27);
- const result={left:door(-1,mid+length*.31,sill,1.02,1.9),right:door(1,mid+length*.31,sill,1.02,1.9),cargo:door(1,mid-length*.25,lower,cargoWide,cargoHeight),length};
+ let span=S; if(!span){let maxX=0;for(const part of pieces(mesh)){const d=part.data,k=part.stride||6;for(let i=0;i<d.length;i+=k)maxX=Math.max(maxX,Math.abs(d[i]))}span=maxX*2||L}
+ const result={left:door(-1,mid+length*.31,sill,1.02,1.9),right:door(1,mid+length*.31,sill,1.02,1.9),cargo:cargoProfile(mesh,mid-length*.25,sill,lower,r,cargoWide,cargoHeight),gpu:gpuProfile(mesh,length,r,sill),fuel:fuelProfile(mesh,length,span,r,sill),length};
  cache.set(key,result);return result
 }
 function bridge(s,p,d,q){const nose=Math.sign(s.z-s.taxiZ)||1,a=point(s.x+nose*13,s.pierZ+s.side*47,5.0),rest=point(s.x+nose*25,s.pierZ+s.side*67,5.0);
@@ -30,5 +64,5 @@ function bridge(s,p,d,q){const nose=Math.sign(s.z-s.taxiZ)||1,a=point(s.x+nose*1
  return {a,elbow,center,door,heading}
 }
 function endOfVehicle(v,length,height){return world(v,0,length,height)}
-return {specs,profile,surface,world,mix,point,bridge,endOfVehicle,cache};
+return {specs,profile,surface,underside,world,local,serviceRoute,mix,point,bridge,endOfVehicle,cache};
 });

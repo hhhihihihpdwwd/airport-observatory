@@ -156,6 +156,24 @@ with sync_playwright() as p:
   if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-refuelling.png'))
   page.evaluate("()=>{AIRPORT_OPS.localSeconds=window.__airportWallClock;AIRPORT_APP.reset()}")
   assert not errors,errors
+  # Check the imported mesh ports, connector rendering and complete live on-ground list.
+  assert page.evaluate("""async()=>{const m=await AIRPORT_AUTHENTIC.ready;for(const type of Object.keys(m.types)){const p=Object.values(m.pairs).find(x=>x.type===type),a=await AIRPORT_AUTHENTIC.load(p.type,p.code),d=AIRPORT_DOCKING.profile(type,a,...AIRPORT_OPS.types[type]);if(!(d.cargo.x>0&&d.cargo.y>=.85&&d.gpu.x<0&&d.fuel.x<0&&d.gpu.y>.65&&d.fuel.y>=1))return false}return true}""")
+  page.evaluate("""()=>{const a=AIRPORT_APP,O=AIRPORT_OPS,G=AIRPORT_GROUND,f=O.flights.find(f=>f.stand.kind==='contact'&&f.type==='A319'),j=G.plans.get(f.id).jobs.find(j=>j.role==='gpu');O.localSeconds=()=>j.workStart+120;a.selectFlight(f,'arr',true);a.camera.scale=8;a.orbit(1.0,.95)}""")
+  page.wait_for_function('AIRPORT_APP.drawnModels?.gpuCables>0',timeout=20000)
+  if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-ground-power.png'))
+  page.locator('#onGround').click()
+  assert page.locator('#onGround').get_attribute('aria-pressed')=='true'
+  assert page.locator('#flightBoard .board-row').count()==page.evaluate('AIRPORT_FLIGHT_VIEW.onGround(AIRPORT_OPS.localSeconds()).length')
+  assert page.locator('#flightBoard .board-row').count()>0
+  first=page.locator('#flightBoard .board-row').first
+  key=first.get_attribute('data-flight-key')
+  first.click()
+  assert page.evaluate('AIRPORT_FLIGHT_VIEW.selection.id')==key
+  if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-on-ground.png'))
+  page.locator('#arrivals').click()
+  assert page.locator('#flightBoard .board-row').count()==14
+  page.evaluate("()=>{AIRPORT_OPS.localSeconds=window.__airportWallClock;AIRPORT_APP.reset()}")
+  assert not errors,errors
   print('FlightGear import coverage:',coverage)
  # Explicit fallback renderer smoke test, with a second independent browser page.
  fallback=b.new_page(viewport={'width':1024,'height':768})
