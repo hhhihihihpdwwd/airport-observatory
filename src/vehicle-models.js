@@ -2,14 +2,14 @@
  * Geometry is in aircraft convention [right, forward, height].
  * No externally sourced assets or textures. */
 (function(root,factory){if(typeof module!=='undefined')module.exports=factory(require('./ground.js'));else root.AIRPORT_VEHICLE_MODELS=factory(root.AIRPORT_GROUND)})(globalThis,function(G){
-const cache=new Map(),W='#e2e5e3',D='#222c32',glass='#38515e',metal='#8b999d',rubber='#242a2d',yellow='#e5b933',red='#bf3838';
+const cache=new Map(),W='#e2e5e3',D='#222c32',glass='#426477',metal='#9ca9ad',rubber='#252a2d',yellow='#e5b933',red='#bf3838';
 function mesh(role,working=false,doorHeight=2.85){const height=working?Math.round(doorHeight*10)/10:2.85,key=role+':'+working+':'+height;if(cache.has(key))return cache.get(key);const k=G.kinds[role];if(!k)throw Error('Unknown vehicle '+role);const w=k.w,l=k.l,faces=[];
  function face(p,c){const [a,b,d]=p,ab=b.map((x,i)=>x-a[i]),ac=d.map((x,i)=>x-a[i]),n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]],ll=Math.hypot(...n)||1;faces.push({p,c,center:[0,1,2].map(i=>p.reduce((v,q)=>v+q[i],0)/p.length),shade:.62+.38*Math.abs(n[2]/ll)+.08*n[0]/ll})}
  function box(x,u,h,ww,len,hh,c,bevel=.08){const b=Math.min(bevel,ww*.2,len*.2),a=x-ww/2,z=x+ww/2,f=u+len/2,r=u-len/2;
  const ring=y=>[[a+b,r,y],[z-b,r,y],[z,r+b,y],[z,f-b,y],[z-b,f,y],[a+b,f,y],[a,f-b,y],[a,r+b,y]];const lo=ring(h),hi=ring(h+hh);face(hi,c);face(lo,c);for(let i=0;i<8;i++){let j=(i+1)%8;face([lo[i],lo[j],hi[j],hi[i]],c)}}
  function cyl(x,u,h,r,len,c,axis='u',n=16){const ring=d=>Array.from({length:n},(_,i)=>{const a=i*2*Math.PI/n;return axis==='x'?[x+d,u+r*Math.cos(a),h+r*Math.sin(a)]:[x+r*Math.cos(a),u+d,h+r*Math.sin(a)]});const a=ring(-len/2),b=ring(len/2);face(a,c);face(b,c);for(let i=0;i<n;i++){let j=(i+1)%n;face([a[i],a[j],b[j],b[i]],c)}}
  function wheels(x,u,r=.37){for(const s of [-1,1]){cyl(x+s*(w*.43),u,r,r,.28,rubber,'x');cyl(x+s*(w*.48+.03),u,r,r*.49,.04,metal,'x',12)}}
- function cab(u,len=2.1,h=2.25,c=W){box(0,u,.63,w*.92,len,h-.63,c,.17);box(0,u+len*.48,h-.66,w*.79,.04,.48,glass);for(const s of [-1,1]){box(s*w*.466,u+.10,h-.69,.035,len*.65,.46,glass);box(s*w*.51,u+len*.25,h-.68,.18,.28,.16,D)}}
+ function cab(u,len=2.1,h=2.25,c=W){box(0,u,.63,w*.92,len,h-.63,c,.17);box(0,u+len*.48,h-.66,w*.79,.04,.48,glass);for(const s of [-1,1]){box(s*w*.466,u+.10,h-.69,.035,len*.65,.46,glass);box(s*w*.51,u+len*.25,h-.68,.18,.28,.16,D);box(s*w*.475,u+.10,h-.26,.045,len*.65,.05,'#8ca4af');box(s*w*.477,u-len*.29,1.15,.045,.15,.07,metal)}}
  function lights(u,h=.65){for(const s of [-1,1]){box(s*w*.34,u,h,.32,.05,.18,'#fff2ca');box(s*w*.35,-l*.495,h,.24,.05,.16,red)}}
  function platform(){box(0,0,.38,w*.92,l*.96,.34,metal);box(0,0,.22,w*.66,l*.8,.18,D);wheels(0,l*.29);wheels(0,-l*.30);lights(l*.49)}
  function beam(x,u,h,ww,len,hh,c){box(x,u,h,ww,len,hh,c,.025)}

@@ -21,8 +21,6 @@ function crew(ctx,project,camera,x,z,walk=0){const scale=camera.scale;const p=pr
 function people(ctx,project,camera,entry,t){
  const {p,status:s}=entry,f=p.f,ax=G.axes(f.stand),[len,span]=O.types[f.type],wide=span>40,scale=camera.scale;
  if(s.cones){for(const [x,u] of [[-span*.55,0],[span*.55,0],[-8,len*.55],[8,len*.55],[0,-len*.55]])dot(ctx,project,...Object.values(ax.at(x,u)),Math.max(.8,.42*scale),'#ff923f',.3)}
- if(s.chocks){for(const x of [-3.5,3.5]){const a=ax.at(x,-len*.1),b=ax.at(x,-len*.1-1.6);bar(ctx,project,a,b,1.1,.12,'#e5bf45')}}
- const task=s.active.find(x=>x.id==='chocks'||x.id==='clear');if(task){for(let i=0;i<3;i++){const a=ax.at(-18+i*5,18-i*5),b=ax.at(-4+i*4,-len*.08);const q=task.id==='clear'?1-task.progress:task.progress,c=mix(a,b,q);crew(ctx,project,camera,c.x,c.z)}}
  const servicing=s.active.filter(x=>!['chocks','clear','board','deboard','bridge','stairs','disconnect','final','pushprep','push'].includes(x.id));
  for(let i=0;i<Math.min(5,servicing.length);i++){const angle=(i*1.7+t*.035);let c=ax.at((i%2?1:-1)*(10+i*2)+Math.sin(angle)*2,(i-2)*len*.12+Math.cos(angle)*2);crew(ctx,project,camera,c.x,c.z)}
  const passenger=s.active.find(x=>x.id==='board'||x.id==='deboard');if(passenger&&f.stand.kind==='remote'){
@@ -39,8 +37,6 @@ function actors(entry,t,vehicles){
  const {p,status:s}=entry,f=p.f,ax=G.axes(f.stand),[len,span]=O.types[f.type],out=[];
  const put=(name,v,y=0,heading=p.heading)=>out.push({name,x:v.x,z:v.z,y,heading});
  if(s.cones)for(const [x,u] of [[-span*.55,0],[span*.55,0],[-8,len*.55],[8,len*.55],[0,-len*.55]])put('cone',ax.at(x,u),.43);
- if(s.chocks)for(const x of [-3.5,3.5]){put('chock',ax.at(x,-len*.1),.43);put('chock',ax.at(x,-len*.1-1.6),.43,p.heading+180)}
- const task=s.active.find(x=>x.id==='chocks'||x.id==='clear');if(task)for(let i=0;i<3;i++){const a=ax.at(-18+i*5,18-i*5),b=ax.at(-4+i*4,-len*.08),q=task.id==='clear'?1-task.progress:task.progress;put('crew',mix(a,b,q),.43)}
  const servicing=s.active.filter(x=>!['chocks','clear','board','deboard','bridge','stairs','disconnect','final','pushprep','push'].includes(x.id));
  for(let i=0;i<Math.min(5,servicing.length);i++){const angle=i*1.7+t*.035;put('crew',ax.at((i%2?1:-1)*(10+i*2)+Math.sin(angle)*2,(i-2)*len*.12+Math.cos(angle)*2),.43)}
  const passenger=s.active.find(x=>x.id==='board'||x.id==='deboard');if(passenger&&f.stand.kind==='remote'){
@@ -63,7 +59,7 @@ function vehicle(ctx,project,camera,v,parked=false){
  }
  if(!camera.gpuModels&&!parked&&v.stage==='Working'&&v.role==='fuel'){const f=O.flights.find(f=>f.id===v.flight);if(f){const a=G.axes(f.stand).at(-6,-2);bar(ctx,project,point(v.x,v.z),a,.45,.2,'#303a3d')}}
  if(!camera.gpuModels&&!parked&&v.stage==='Working'&&v.role==='gpu'){const f=O.flights.find(f=>f.id===v.flight);if(f){const a=G.axes(f.stand).at(-3,10);bar(ctx,project,point(v.x,v.z),a,.25,.1,'#bdad4e')}}
- if(!parked&&v.speed>0&&root.AIRPORT_OBSERVATORY.light.dark>.35){for(const x of [-w*.31,w*.31]){const p=tr(x,l*.47,1.1);ctx.fillStyle='#ffefc3';ctx.beginPath();ctx.arc(...p,Math.max(.7,scale*.21),0,Math.PI*2);ctx.fill()}}
+ if(!camera.gpuModels&&!parked&&v.speed>0&&root.AIRPORT_OBSERVATORY.light.dark>.35){for(const x of [-w*.31,w*.31]){const p=tr(x,l*.47,1.1);ctx.fillStyle='#ffefc3';ctx.beginPath();ctx.arc(...p,Math.max(.7,scale*.21),0,Math.PI*2);ctx.fill()}}
  if(selectedVehicle?.id===v.id){ctx.strokeStyle='#e6c553';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,Math.max(8,l*scale*.72),0,Math.PI*2);ctx.stroke()}
 }
 function drawBelow(ctx,project,camera,w,h,t){refresh(t);if(!visible||camera.gpuModels)return;for(const s of W.stands){if(s.kind!=='contact')continue;const [x,y]=project(s.x,s.z);if(x>-100&&x<w+100&&y>-100&&y<h+100)bridge(ctx,project,camera,s,standMap.get(s.id))}}

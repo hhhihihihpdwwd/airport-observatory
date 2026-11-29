@@ -20,7 +20,7 @@ function aircraft(ctx,project,camera,p,selected,t){
  if(scale>.15){for(const sign of [-1,1])for(const x of (big?[w*.36,w*.67]:[w*.38])){const ex=sign*x,ey=rootY-sweep*.45;shape([[ex-1.6,ey+4],[ex+1.6,ey+4],[ex+1.6,ey-5],[ex-1.6,ey-5]],'#9ba5a6','#46535a');if(prop){const a=tr(ex-4,ey+4),b=tr(ex+4,ey+4);ctx.strokeStyle='#353f43';ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()}}}
  shape([[0,l],[-body,l-6],[-body,-l+8],[0,-l],[body,-l+8],[body,l-6]],f.code==='KL'?'#65c3e6':f.code==='D0'?'#f0d846':'#f5f5ee','#576267');
  shape([[-body,-l+12],[body,-l+12],[body*.6,-l+3],[0,-l],[-body*.6,-l+3]],tail);
- if(scale>.24){shape([[-body*.7,l-6],[body*.7,l-6],[body*.65,l-9],[-body*.65,l-9]],'#354650');const a=tr(-w,rootY-sweep),b=tr(w,rootY-sweep);ctx.fillStyle='#f46c6c';ctx.fillRect(a[0]-1,a[1]-1,2,2);ctx.fillStyle='#7bec9c';ctx.fillRect(b[0]-1,b[1]-1,2,2);}
+ if(scale>.24){shape([[-body*.7,l-6],[body*.7,l-6],[body*.65,l-9],[-body*.65,l-9]],'#354650');const a=tr(-w,rootY-sweep),b=tr(w,rootY-sweep);if(p.state!=='At gate'){ctx.fillStyle='#f46c6c';ctx.fillRect(a[0]-1,a[1]-1,2,2);ctx.fillStyle='#7bec9c';ctx.fillRect(b[0]-1,b[1]-1,2,2);}}
  ctx.restore();if(night>.35&&p.state!=='At gate'){for(const [x,c] of [[-w,'#ff6165'],[w,'#6cffab']]){const a=tr(x,rootY-sweep);ctx.fillStyle=c;ctx.fillRect(a[0]-.6,a[1]-.6,1.2,1.2)}}
  }
  if(selected||camera.scale>.5&&p.state!=='At gate'){ctx.font='600 10px system-ui';ctx.textAlign='center';ctx.textBaseline='top';const text=p.flight+' · '+Math.round(p.speed)+' km/h';const width=ctx.measureText(text).width+8;ctx.fillStyle='#142024e6';ctx.fillRect(sx-width/2,sy+Math.max(9,length*scale*.6),width,15);ctx.fillStyle='#f2e5ad';ctx.fillText(text,sx,sy+Math.max(10,length*scale*.6)+2)}

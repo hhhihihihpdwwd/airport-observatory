@@ -57,7 +57,7 @@ function timeline(f){
  const task=(id,label,start,end)=>{if(end>start)tasks.push({id,label,start,end})};
  const service=(role,action,start,end)=>{if(end<=start)return;const j=localJob(f,role,action,start,end);jobs.push(j);task(role+'-'+action,action,start,end)};
  if(remote||cargo)service('follow','Stand arrival guidance',a-32,a-8);
- task('chocks','Chocks & safety cones',a+5,a+38);
+ task('chocks','Apron safety check',a+5,a+38);
  service('gpu','Ground power connected',a+55,b-210);
  if(!cargo){
   task(remote?'stairs':'bridge',remote?'Stairs connecting':'Jet bridge connecting',a+45,a+105);
@@ -81,7 +81,7 @@ function timeline(f){
  service(handling,cargo?'Cargo loading':'Baggage loading',loadStart,b-260);
  service('bags',cargo?'Outbound freight transfer':'Departing baggage transfer',loadStart+50,b-310);
  task('final','Final checks & doors closed',b-240,b-125);
- task('clear','Chocks & cones removed',b-100,b-40);
+ task('clear','Apron clearance',b-100,b-40);
  const tug=localJob(f,'tug','Pushback preparation',b-110,b);
  // Tug stays attached to the nose during the actual pushback path.
  const pb=f.departurePath.segments[0].t, end=f.departurePath.at(pb-.001),l=O.types[f.type][0]/2+3,ax=axes(f.stand);
@@ -157,7 +157,7 @@ function vehicles(t){
  return result;
 }
 function status(f,t){const p=plans.get(f.id);const s=O.state(f,t);if(!s||!p)return null;const u=t-s.shift;const ts=p.tasks.map(task=>({...task,status:u<task.start?'pending':u>=task.end?'done':'active',progress:clamp((u-task.start)/(task.end-task.start))}));
- return {phase:phase(p,u),u,bridge:bridge(f,u),cargoOpen:cargoDoor(f,u),chocks:u>=f.on+18&&u<f.off-45,cones:u>=f.on+30&&u<f.off-55,stairs:f.stand.kind==='remote'&&u>=f.on+105&&u<f.off-190,tasks:ts,progress:clamp((u-f.on)/(f.off-f.on)),deboard:clamp((u-(f.on+110))/(p.debEnd-f.on-110)),board:clamp((u-p.boardStart)/(p.boardEnd-p.boardStart)),active:ts.filter(x=>x.status==='active')};
+ return {phase:phase(p,u),u,bridge:bridge(f,u),cargoOpen:cargoDoor(f,u),chocks:false,cones:u>=f.on+30&&u<f.off-55,stairs:f.stand.kind==='remote'&&u>=f.on+105&&u<f.off-190,tasks:ts,progress:clamp((u-f.on)/(f.off-f.on)),deboard:clamp((u-(f.on+110))/(p.debEnd-f.on-110)),board:clamp((u-p.boardStart)/(p.boardEnd-p.boardStart)),active:ts.filter(x=>x.status==='active')};
 }
 function boardStatus(row,t){if(row.kind!=='dep')return row.status;const f=row.f,u=t-row.shift,p=plans.get(f.id);if(!p||u>=f.off)return row.status;if(u<f.on)return 'On time';if(f.freight){if(p.tasks.some(a=>a.id==='loader-Cargo loading'&&u>=a.start&&u<a.end))return 'Loading';return u>=p.boardEnd?'Gate closed':'On time'}return u>=p.boardEnd?'Gate closed':u>=p.boardStart?'Boarding':'On time'}
 function activeStands(t){return O.active(t).filter(p=>p.state==='At gate').map(p=>({p,status:status(p.f,t)}))}
