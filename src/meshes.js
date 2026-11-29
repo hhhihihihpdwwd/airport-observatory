@@ -31,6 +31,9 @@ function detail(name){const key='detail/'+name;if(cache.has(key))return cache.ge
  else if(name==='hold'){box(0,0,0,.035,1,1,'#151c20');box(.02,0,0,.035,1,.09,'#49575d')}
  else if(name==='bag'){box(0,0,0,.55,.72,.37,'#555d6c');box(0,0,.37,.22,.07,.09,dark);box(.18,0,.02,.08,.68,.35,'#9b7955')}
  else if(name==='hose'){box(0,.5,-.045,.085,1,.085,'#293337')}
+ else if(name==='powerCable'){box(0,.5,-.025,.065,1,.065,'#343c37')}
+ else if(name==='powerPlug'){box(-.10,0,-.10,.22,.21,.20,'#d7b743');box(-.24,0,-.065,.13,.12,.13,dark)}
+ else if(name==='fuelCoupling'){cyl(0,0,-.10,.12,.25,steel,'y');cyl(0,0,-.23,.09,.13,dark,'y')}
  const out={key,data:encode(f)};cache.set(key,out);return out
 }
 root.AIRPORT_MESHES={aircraft,vehicle,bridge,detail,encode,cache,pal};
