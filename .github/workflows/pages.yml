@@ -22,13 +22,25 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+      - name: Fetch and convert licensed FlightGear aircraft and liveries
+        run: bash scripts/fetch-flightgear.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: authentic-aircraft-manifest
+          path: dist/authentic/manifest.json
+          retention-days: 7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
       - run: node scripts/preview.cjs
-      - run: mkdir -p screenshots && SCREENSHOT_DIR=screenshots python tests/browser.py
+      - name: Test full local application including textures
+        run: |
+          python -m http.server 8765 --directory dist >/tmp/airport-http.log 2>&1 &
+          for n in {1..20}; do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          mkdir -p screenshots
+          SCREENSHOT_DIR=screenshots python tests/browser.py http://127.0.0.1:8765/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -62,7 +74,7 @@ jobs:
         run: |
           set -euo pipefail
           base="https://hhhihihihpdwwd.github.io/airport-observatory"
-          for file in index.html src/style.css src/world.js src/camera.js src/renderer.js src/operations.js src/ground.js src/ground-view.js src/flight-view.js src/visual.js src/airframes.js src/vehicle-models.js src/meshes.js src/observatory.js src/app.js; do
+          for file in index.html src/style.css src/world.js src/camera.js src/renderer.js src/operations.js src/ground.js src/ground-view.js src/flight-view.js src/visual.js src/airframes.js src/vehicle-models.js src/meshes.js src/observatory.js src/authentic.js src/app.js; do
             ok=0
             for attempt in {1..12}; do
               if curl --fail --silent --show-error --location --max-time 15 "$base/$file?revision=${GITHUB_SHA}" -o /tmp/airport-live-file && cmp -s "$file" /tmp/airport-live-file; then
@@ -85,6 +97,16 @@ jobs:
           python-version: "3.12"
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: authentic-aircraft-manifest
+          path: /tmp/airport-verified
+      - name: Verify published aircraft asset manifest
+        run: |
+          curl --fail --silent --show-error --retry 4 https://hhhihihihpdwwd.github.io/airport-observatory/authentic/manifest.json -o /tmp/airport-live-manifest.json
+          cmp /tmp/airport-verified/manifest.json /tmp/airport-live-manifest.json
+          node -e 'const m=require("/tmp/airport-live-manifest.json");for(const t of Object.values(m.types))for(const g of t.groups)console.log(g.sha256+"  "+g.file);for(const [p,h] of Object.entries(m.textureHashes))console.log(h+"  "+p)' > /tmp/airport-asset-hashes
+          while IFS= read -r row; do hash="${row%%  *}"; file="${row#*  }"; encoded=$(python -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$file"); curl --fail --silent --show-error --retry 3 "https://hhhihihihpdwwd.github.io/airport-observatory/authentic/$encoded" -o /tmp/airport-live-asset; echo "$hash  /tmp/airport-live-asset" | sha256sum --check --status; done < /tmp/airport-asset-hashes
       - name: Test actual public application in Chromium
         run: mkdir -p screenshots && SCREENSHOT_DIR=screenshots python tests/browser.py https://hhhihihihpdwwd.github.io/airport-observatory/
       - uses: actions/upload-artifact@v4

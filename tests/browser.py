@@ -7,7 +7,7 @@ with sync_playwright() as p:
  page=b.new_page(viewport={'width':1440,'height':900},device_scale_factor=1)
  errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
  source=sys.argv[1] if len(sys.argv)>1 else 'dist/preview.html'
- if source.startswith('https://'): page.goto(source,wait_until='load',timeout=30000)
+ if source.startswith(('https://','http://')): page.goto(source,wait_until='load',timeout=30000)
  else: page.set_content(Path(source).read_text())
  page.wait_for_function('window.AIRPORT_APP !== undefined',timeout=15000);page.wait_for_timeout(450)
  assert page.locator('#standCount').inner_text()=='120';assert page.locator('#error').is_hidden();assert page.locator('#time').inner_text()!='--:--:--'
@@ -126,10 +126,25 @@ with sync_playwright() as p:
  page.locator('#pitch').fill('0');page.locator('#yaw').fill('0');page.wait_for_timeout(300)
  if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-aircraft-top.png'))
  assert not errors,errors
+ # All actual models and airline textures must be available and decode on the deployed site.
+ if source.startswith(('https://','http://')):
+  coverage=page.evaluate("async()=>{const m=await AIRPORT_AUTHENTIC.ready;return m&&m.coverage}")
+  assert coverage and coverage['types']==18 and coverage['authenticRotations']>=280,coverage
+  assert page.evaluate("""async()=>{const m=await AIRPORT_AUTHENTIC.ready;for(const p of Object.values(m.pairs)){const a=await AIRPORT_AUTHENTIC.load(p.type,p.code);if(!a||!a.parts.length)return false;if(p.authentic&&!a.parts.some(g=>g.texture))return false}return true}"""),page.evaluate('AIRPORT_AUTHENTIC.failures')
+  page.locator('#lightMode').select_option('day')
+  page.evaluate("()=>{const a=AIRPORT_APP,p=a.operations.active(a.operations.localSeconds()).find(p=>p.state==='At gate'&&AIRPORT_AUTHENTIC.status(p.f.type,p.f.code).authentic)||a.operations.active(a.operations.localSeconds())[0];if(p){a.selectFlight(p.f,'arr',true);a.camera.scale=7;a.orbit(.8,.85)}}")
+  page.wait_for_function('AIRPORT_APP.drawnModels?.imported>0',timeout=20000)
+  if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-authentic-oblique.png'))
+  page.locator('#pitch').fill('0');page.locator('#yaw').fill('0')
+  page.wait_for_timeout(500)
+  if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-authentic-top.png'))
+  assert page.evaluate('AIRPORT_APP.drawnModels.imported>0')
+  assert not errors,errors
+  print('FlightGear import coverage:',coverage)
  # Explicit fallback renderer smoke test, with a second independent browser page.
  fallback=b.new_page(viewport={'width':1024,'height':768})
  fallback_errors=[];fallback.on('pageerror',lambda e:fallback_errors.append(str(e)))
- if source.startswith('https://'): fallback.goto(source+('&' if '?' in source else '?')+'canvas=1',wait_until='load')
+ if source.startswith(('https://','http://')): fallback.goto(source+('&' if '?' in source else '?')+'canvas=1',wait_until='load')
  else:
   fallback.evaluate("""()=>{const old=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){if(type==='webgl'||type==='webgl2')return null;return old.call(this,type,...args)}}""")
   fallback.set_content(Path(source).read_text())
