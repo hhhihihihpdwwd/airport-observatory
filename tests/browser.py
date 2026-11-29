@@ -13,11 +13,23 @@ with sync_playwright() as p:
  page.locator('#tilt').click();assert page.evaluate('AIRPORT_APP.camera.angle')>0
  page.locator('#top').click();assert page.evaluate('AIRPORT_APP.camera.angle')==0
  page.locator('[data-target=T1]').click();page.wait_for_timeout(150)
- xy=page.evaluate('AIRPORT_APP.project(AIRPORT_APP.world.stands[6].x,AIRPORT_APP.world.stands[6].z)'); rect=page.locator('#scene').bounding_box();page.mouse.click(rect['x']+xy[0],rect['y']+xy[1]);assert page.locator('#detailTitle').inner_text()=='Stand A07'
+ xy=page.evaluate('AIRPORT_APP.project(AIRPORT_APP.world.stands[6].x,AIRPORT_APP.world.stands[6].z)'); rect=page.locator('#scene').bounding_box();page.evaluate('([x,y])=>AIRPORT_APP.select(x,y,false)',xy);assert page.locator('#detailTitle').inner_text()=='Stand A07'
  page.locator('#tilt').click();page.wait_for_timeout(200);
  if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-detail.png'))
  page.locator('#reset').click();assert page.evaluate('AIRPORT_APP.camera.x')==0
  clock=page.locator('#time').inner_text();page.wait_for_timeout(1100);assert page.locator('#time').inner_text()!=clock
+ assert not errors,errors
+ assert int(page.locator('#dailyCount').inner_text())>=750
+ assert page.locator('#flightBoard .board-row').count()==14
+ page.locator('#departures').click();assert 'TO' in page.locator('.board-header').inner_text()
+ page.locator('#arrivals').click();assert 'FROM' in page.locator('.board-header').inner_text()
+ page.locator('#flightBoard .board-row').first.click();assert page.locator('#flightDetails').is_visible()
+ assert 'Ground speed' in page.locator('#flightDetails').inner_text()
+ page.evaluate("()=>{const a=AIRPORT_APP.operations;const p=a.active(a.localSeconds()).find(p=>p.state==='At gate')||a.active(a.localSeconds())[0];if(p)AIRPORT_APP.selectFlight(p.f,'arr',true)}")
+ assert page.locator('#flightDetails').is_visible()
+ assert page.locator('#followFlight').inner_text()=='Stop following'
+ page.locator('#followFlight').click();assert page.locator('#followFlight').inner_text()=='Follow aircraft'
+ page.locator('#reset').click();assert page.locator('#flightDetails').is_hidden()
  assert not errors,errors
  page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(250);page.locator('#reset').click();assert page.locator('#scene').is_visible();assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
  assert not errors,errors

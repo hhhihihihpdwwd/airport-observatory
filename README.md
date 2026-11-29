@@ -18,3 +18,6 @@ Create an isolated repository `airport-observatory`, with default branch main. A
 
 ## Next: Phase 2
 Add explicit taxi graph with reserved segments, deterministic schedule and aircraft rotations, synchronized arrival/departure boards, runway and gate allocation. No disruptive events in phases 1–5.
+
+## Phase 2 — Flight Operations v0.2.0
+A deterministic fictional daily timetable, runway and gate scheduling, taxi routes, pushback and takeoff, aircraft overlays, active aircraft details and live boards. Airport-local time (Europe/Berlin), repeating daily schedule, passenger movements 05:00–23:00 and reduced overnight cargo. Aircraft dimensions and simplified ground speeds are simulated. The airport is not real, flight numbers and load figures are fictional. Phase 3 adds ground handling; boarding statuses currently represent schedule-derived milestones only. Phase 4 adds detailed 3D aircraft and liveries.
