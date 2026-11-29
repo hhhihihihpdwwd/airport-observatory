@@ -45,3 +45,6 @@ Removed wheel chock graphics and chock-specific animation; safety intervals rema
 
 ## Airport City v1.5.0
 Original fictional airfield unchanged. New airport city southeast of the perimeter with procedural fields, 605 trees, roads, terminal loop, rail station, bus terminal, hotel, parking garages, open car parks, rental and logistics buildings. Deterministic road traffic, rail service every ten minutes in each direction and a half-hourly bus, with station dwell. All are simulated, and geometry and materials are procedural, not photographic scans. Airport City button opens the landside district.
+
+### v1.5.1 — integrated Airport City
+Moved city alongside the east airfield perimeter, with a controlled entrance, closer parking and transport facilities, public forecourt, bus bays and station access. Overview includes the city from launch and Reset; map toolbar has City shortcut; labels identify buildings, which can be inspected. Smoothed grass noise and finer concrete joints. Versioned resource URLs prevent stale script/style cache mixing. Original schedule and ground service code unchanged. Train and bus operations remain simulated, not real services.

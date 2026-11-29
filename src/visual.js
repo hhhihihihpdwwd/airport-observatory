@@ -39,7 +39,8 @@ function navPoints(mesh){
  const out=[{name:'navRed',p:left},{name:'navGreen',p:right},{name:'navWhite',p:tail},{name:'navBeacon',p:top}].filter(a=>a.p);navCache.set(key,out);return out
 }
 const cameras=[
- {id:'overview',name:'Airport overview',x:0,z:0,scale:0,angle:0},
+ {id:'overview',name:'Airport & city overview',x:790,z:0,scale:0,angle:0},
+ {id:'city',name:'Airport City · rail / road',x:3930,z:20,scale:.45,angle:.48},
  {id:'north',name:'North runway · arrivals',x:-1050,z:-1200,scale:.38,angle:.28},
  {id:'south',name:'South runway · departures',x:1000,z:1200,scale:.38,angle:.36},
  {id:'west',name:'Terminal 1 apron',x:-1080,z:-250,scale:.65,angle:.48},

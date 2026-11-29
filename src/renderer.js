@@ -20,11 +20,11 @@ function nightFixtures(){
 }
 function world(){
  rect(0,0,18000,18000,-2,'#52634a');
- for(let x=-6000;x<6000;x+=95)for(let z=-3300;z<3300;z+=85){const b=rand();rect(x+rand()*12,z+rand()*12,93,83,-1.8,[.30+b*.045,.37+b*.045,.25+b*.035])}
+ rect(0,0,14400,8500,-1.8,'#5e714a');
  // Mown strips and the airport perimeter.
- rect(0,0,6200,2740,-1,'#697454');for(let z=-1350;z<1350;z+=42)rect(0,z,6190,20,-.9,'#66714f');
+ rect(0,0,6200,2740,-1,'#697454');for(let z=-1350;z<1350;z+=42)rect(0,z,6190,20,-.9,'#687352');
  for(let s of [-1,1]){rect(0,s*1430,6200,9,0,'#7c8070');rect(s*3100,0,9,2860,0,'#7c8070');}
- for(const a of W.aprons){rect(a.x,a.z,a.w,a.d,0,'#929693');for(let x=a.x-a.w/2+40;x<a.x+a.w/2;x+=44)line(x,a.z-a.d/2,x,a.z+a.d/2,.23,.03,'#818784');for(let z=a.z-a.d/2+35;z<a.z+a.d/2;z+=42)line(a.x-a.w/2,z,a.x+a.w/2,z,.23,.03,'#818784')}
+ for(const a of W.aprons){rect(a.x,a.z,a.w,a.d,0,'#929693');for(let x=a.x-a.w/2+40;x<a.x+a.w/2;x+=18)line(x,a.z-a.d/2,x,a.z+a.d/2,.23,.03,'#818784');for(let z=a.z-a.d/2+35;z<a.z+a.d/2;z+=18)line(a.x-a.w/2,z,a.x+a.w/2,z,.23,.03,'#818784')}
  for(const r of W.roads){path(r.points,r.width+3,.12,'#515a59');path(r.points,r.width,.14,'#69706e');for(let i=1;i<r.points.length;i++)dashed(...r.points[i-1],...r.points[i],.45,.16,'#c7c8b7',4,4)}
  for(const t of W.taxiways)path(t.points,t.width+10,.16,'#555d58');for(const t of W.taxiways)path(t.points,t.width,.18,'#676e6a');
  for(const t of W.taxiways){for(let i=1;i<t.points.length;i++)line(...t.points[i-1],...t.points[i],1.2,.22,'#d7bd64')}
@@ -55,10 +55,17 @@ function landside(){
  for(const f of L.fields){for(let i=0;i<12;i++){const w=f.w/12;rect(f.x-f.w/2+w*(i+.5),f.z,w-.6,f.d,-1.45,shades[i%shades.length]);for(let k=0;k<8;k++)rect(f.x-f.w/2+w*(i+.5),f.z-f.d/2+k*f.d/8,w-.9,.8,-1.42,'#78835c')}}
  for(const r of L.roads){path(r.points,r.width+5,.01,'#8a9081');path(r.points,r.width,.07,'#41494d');for(let i=1;i<r.points.length;i++){dashed(...r.points[i-1],...r.points[i],.24,.09,'#e6e5d7',7,9);const [x,z]=r.points[i-1],[u,v]=r.points[i],len=Math.hypot(u-x,v-z);for(let j=25;j<len;j+=85){const q=j/len,px=x+(u-x)*q,pz=z+(v-z)*q,ox=(v-z)/len*(r.width/2+2),oz=-(u-x)/len*(r.width/2+2);box(px+ox,pz+oz,.28,.28,9,'#737c7e');box(px+ox,pz+oz,1.8,.65,.25,'#b1b8b7',9);glowRect(px+ox,pz+oz,1.5,.5,9.26,'#eef5ff')}}}
  for(const track of L.rail){const [[x,z],[u,v]]=track;line(x,z,u,v,5,.03,'#79766d');for(let j=x;j<u;j+=3.8)rect(j,z,.6,3.8,.12,'#8e8471');for(const off of [-.73,.73])line(x,z+off,u,v+off,.11,.21,'#bfc4c1');for(let j=x+20;j<u;j+=70){box(j,z-3,.25,.25,7,'#889294');box(j,z-1.6,.18,2.8,.15,'#899394',6.8)}line(x,z,u,v,.06,6.8,'#929b9b')}
- rect(4220,2345,165,18,.48,'#a4a8a2');box(4220,2345,140,12,.55,'#879ca4',5);for(let x=4160;x<4290;x+=16)box(x,2345,.3,.3,5,'#adb5b4');
- for(const b of L.buildings){rect(b.x,b.z,b.w+10,b.d+10,.02,'#a1a39a');box(b.x,b.z,b.w,b.d,b.h,b.kind==='parking'?'#a1a8a8':b.kind==='hotel'?'#c3b9a6':'#b0babb');
+ const st=L.station;rect(st.x,st.z,st.w,st.d,.48,'#a4a8a2');box(st.x,st.z,st.w-8,st.d-1,.55,'#879ca4',5);for(let x=st.x-st.w/2+8;x<st.x+st.w/2;x+=16)box(x,st.z,.3,.3,5,'#adb5b4');
+ for(const q of L.plazas){rect(q.x,q.z,q.w,q.d,.05,'#b3b0a2');for(let x=q.x-q.w/2+6;x<q.x+q.w/2;x+=6)line(x,q.z-q.d/2,x,q.z+q.d/2,.045,.065,'#96968e');for(let z=q.z-q.d/2+6;z<q.z+q.d/2;z+=6)line(q.x-q.w/2,z,q.x+q.w/2,z,.045,.065,'#96968e')}
+ // Entry from airport district, with separate security gate and a passenger transfer hall.
+ path([[-3100,0],[-3170,0],[-3900,0]],14,.06,'#484f4e');path([[3040,0],[3140,0]],10,.17,'#505856');box(3105,-7,7,5,3,'#9babae');box(3105,7,7,5,3,'#9babae');
+ for(let i=0;i<6;i++)rect(3270+i*.8,0,.4,16,.11,'#e5e3d7');
+ // Dedicated bus bays at the covered bus terminal, with benches and curb.
+ rect(3900,290,240,16,.1,'#646e72');for(let x=3790;x<4010;x+=35){line(x,282,x,298,.22,.13,'#e8c96e');box(x+7,279,12,2.1,2.9,'#718f97');box(x+7,279,12.5,2.7,.3,'#b1c2c3',2.9)}
+ 
+ for(const b of L.buildings){rect(b.x,b.z,b.w+10,b.d+10,.08,'#a1a39a');box(b.x,b.z,b.w,b.d,b.h,b.kind==='parking'?'#a1a8a8':b.kind==='hotel'?'#c3b9a6':'#b0babb');
   for(let y=3;y<b.h-1;y+=3.5)for(let side of [-1,1]){box(b.x,b.z+side*(b.d/2+.1),b.w-4,.24,1.55,b.kind==='parking'?'#39464c':'#536e7c',y);for(let x=b.x-b.w/2+5;x<b.x+b.w/2;x+=12)box(x,b.z+side*(b.d/2+.25),.65,.32,1.8,'#bcc6c4',y-.1)}
-  if(b.kind==='parking'){for(let x=b.x-b.w/2+5;x<b.x+b.w/2-5;x+=3.1){rect(x,b.z-20,.10,5.5,b.h+.03,'#e0e0d9');rect(x,b.z+20,.10,5.5,b.h+.03,'#e0e0d9')}box(b.x+b.w/2-15,b.z,18,22,4,'#a5adac',b.h)}
+  if(b.kind==='station'||b.kind==='entrance'||b.kind==='bus'){box(b.x,b.z+b.d/2+3,b.w*.65,5,3.8,'#486674',.1);box(b.x,b.z+b.d/2+3,b.w*.7,6,.45,'#9faeae',4);for(let x=b.x-b.w*.3;x<b.x+b.w*.3;x+=13)box(x,b.z+b.d/2+5.5,.4,.5,4,'#bec9c8');}if(b.kind==='parking'){for(let x=b.x-b.w/2+5;x<b.x+b.w/2-5;x+=3.1){rect(x,b.z-20,.10,5.5,b.h+.03,'#e0e0d9');rect(x,b.z+20,.10,5.5,b.h+.03,'#e0e0d9')}box(b.x+b.w/2-15,b.z,18,22,4,'#a5adac',b.h);for(let j=0;j<20;j++){const x=b.x-b.w/2+10+j*5.2;box(x,b.z-20,1.8,4.2,1.4,['#b1b7bb','#384e5b','#9c524b'][j%3],b.h+.1);box(x,b.z-20,1.6,2.1,.23,'#506c78',b.h+1.5)}}
   else{for(let x=b.x-b.w/2+18;x<b.x+b.w/2-10;x+=25)box(x,b.z,10,7,1.5,'#7c9094',b.h)}
  }
  for(const l of L.lots){rect(l.x,l.z,l.w,l.d,.06,'#565e60');for(let z=l.z-l.d/2+8;z<l.z+l.d/2-8;z+=18)for(let x=l.x-l.w/2+5;x<l.x+l.w/2-5;x+=3.4){rect(x,z,.11,5.5,.09,'#d7d9d3');if(rand()<.68){box(x+1.6,z,1.85,4.4,1.35,['#abb3b4','#4b5c65','#a56459','#d7d9d2'][Math.floor(rand()*4)],.10);box(x+1.6,z-.2,1.65,2.1,.3,'#53666e',1.45)}}}
@@ -67,7 +74,7 @@ function landside(){
  for(let x=-3100;x<=3100;x+=24)for(const z of [-1470,1470])box(x,z,.15,.15,2.5,'#7a827d');
  for(let z=-1470;z<=1470;z+=24)for(const x of [-3100,3100])box(x,z,.15,.15,2.5,'#7a827d');
  for(const z of [-1470,1470])for(const y of [.5,1.3,2.2])line(-3100,z,3100,z,.055,y,'#828b83');
- for(const x of [-3100,3100])for(const y of [.5,1.3,2.2])line(x,-1470,x,1470,.055,y,'#828b83');
+ for(const x of [-3100,3100])for(const y of [.5,1.3,2.2]){line(x,-1470,x,-12,.055,y,'#828b83');line(x,12,x,1470,.055,y,'#828b83');}
 }
 function transportMesh(kind,col){
  const start=data.length,faceStart=faces.length;const l=kind==='train'?22:kind==='bus'?12:kind==='van'?5.7:4.5,w=kind==='train'?2.9:kind==='bus'?2.55:1.85,h=kind==='train'?3.7:kind==='bus'?3.1:kind==='van'?2.25:1.38;
@@ -95,7 +102,7 @@ void main(){
  float depth=perspective>.5?((farPlane+nearPlane)/(farPlane-nearPlane)*eye-2.0*farPlane*nearPlane/(farPlane-nearPlane))/dist:-dep/max(2500.0,viewport.y/scale*2.0+500.0);
  gl_Position=vec4(x*scale*2.0/viewport.x,-sy*scale*2.0/viewport.y,depth,w);
 }`;
-const fs=`precision highp float;varying vec3 vColor;varying vec3 vWorld;varying float vModel;varying vec2 vUV;varying vec3 vLocal;uniform vec4 hatchBounds;uniform vec2 hatchY;uniform float cutEnabled;uniform sampler2D livery;uniform float textured;uniform float scale,shadow;uniform float shadowAlpha;uniform float daylight,emissive;float hash(vec2 p){return fract(sin(dot(mod(p,1024.0),vec2(12.9898,78.233)))*4375.8545);}void main(){if(shadow>.5){gl_FragColor=vec4(.10,.14,.12,shadowAlpha);return;}if(cutEnabled>.5&&vModel>.5&&vLocal.x>hatchBounds.x&&vLocal.x<hatchBounds.y&&abs(vLocal.z-hatchBounds.z)<hatchBounds.w&&vLocal.y>hatchY.x&&vLocal.y<hatchY.y)discard;vec2 p=vWorld.xz;float fine=hash(floor(p*1.6))-.5;float coarse=hash(floor(p/7.0))-.5;float grass=step(vColor.r+.025,vColor.g)*step(vColor.b+.04,vColor.g);float mottled=(hash(floor(p/24.0))-.5)*.11+(hash(floor(p/3.5))-.5)*.065;float grain=(fine*.07+coarse*.046+grass*mottled)*smoothstep(.06,.65,scale)*(1.0-vModel);
+const fs=`precision highp float;varying vec3 vColor;varying vec3 vWorld;varying float vModel;varying vec2 vUV;varying vec3 vLocal;uniform vec4 hatchBounds;uniform vec2 hatchY;uniform float cutEnabled;uniform sampler2D livery;uniform float textured;uniform float scale,shadow;uniform float shadowAlpha;uniform float daylight,emissive;float hash(vec2 p){return fract(sin(dot(mod(p,1024.0),vec2(12.9898,78.233)))*4375.8545);}void main(){if(shadow>.5){gl_FragColor=vec4(.10,.14,.12,shadowAlpha);return;}if(cutEnabled>.5&&vModel>.5&&vLocal.x>hatchBounds.x&&vLocal.x<hatchBounds.y&&abs(vLocal.z-hatchBounds.z)<hatchBounds.w&&vLocal.y>hatchY.x&&vLocal.y<hatchY.y)discard;vec2 p=vWorld.xz;float fine=hash(floor(p*1.6))-.5;float coarse=hash(floor(p/7.0))-.5;float grass=step(vColor.r+.025,vColor.g)*step(vColor.b+.04,vColor.g)*step(vWorld.y,.1);vec2 cell=floor(p/56.0),fr=fract(p/56.0);fr=fr*fr*(3.0-2.0*fr);float n=mix(mix(hash(cell),hash(cell+vec2(1,0)),fr.x),mix(hash(cell+vec2(0,1)),hash(cell+vec2(1,1)),fr.x),fr.y);float mottled=(n-.5)*.26+(hash(floor(p/3.5))-.5)*.065;float grain=(fine*.07+coarse*.046+grass*mottled)*smoothstep(.06,.65,scale)*(1.0-vModel);
  vec3 paint=textured>.5?texture2D(livery,vUV).rgb:vec3(1.0);
  if(emissive>.5){gl_FragColor=vec4(vColor,1.0);return;}
  if(daylight>.999){gl_FragColor=vec4(clamp(vColor*paint*(1.0+grain),0.0,1.0),1.0);return;}
@@ -109,7 +116,7 @@ const fs=`precision highp float;varying vec3 vColor;varying vec3 vWorld;varying 
  float remote=smoothstep(2300.0,2440.0,ax)*(1.0-smoothstep(2870.0,3030.0,ax))*exp(-((az-145.0)*(az-145.0))/(86.0*86.0))*.78;
  float cargo=smoothstep(2300.0,2440.0,ax)*(1.0-smoothstep(2870.0,3030.0,ax))*exp(-((az-790.0)*(az-790.0))/(96.0*96.0))*.82;
  float lit=clamp(terminal+remote+cargo,0.0,1.0);
- float landside= smoothstep(3050.0,3450.0,p.x)*smoothstep(1650.0,1820.0,p.y)*(1.0-smoothstep(2750.0,3200.0,p.y));lit=max(lit,landside*.65);vec3 night=vec3(.23,.27,.33)+lit*vec3(.72,.72,.67);
+ float landside=smoothstep(3100.0,3310.0,p.x)*(1.0-smoothstep(4750.0,5300.0,p.x))*(1.0-smoothstep(800.0,1200.0,abs(p.y)));lit=max(lit,landside*.65);vec3 night=vec3(.23,.27,.33)+lit*vec3(.72,.72,.67);
  vec3 illum=mix(night,vec3(1.0),daylight);
  vec3 result=vColor*paint*(1.0+grain)*illum;
  result+=(textured>.5?1.0:0.0)*lit*(1.0-daylight)*.025*paint;
@@ -128,7 +135,7 @@ class AirportRenderer{
   gl.viewport(0,0,this.canvas.width,this.canvas.height);gl.clearColor((q.perspective?.58:.32)*(.25+.75*light.daylight),(q.perspective?.69:.39)*(.30+.70*light.daylight),(q.perspective?.76:.29)*(.39+.61*light.daylight),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.uniform2f(u.center,c.x,c.z);gl.uniform2f(u.viewport,w,h);gl.uniform1f(u.scale,c.scale);gl.uniform2f(u.yawCS,q.cy,q.sy);gl.uniform2f(u.pitchCS,q.co,q.si);gl.uniform1f(u.dist,q.D);gl.uniform1f(u.nearPlane,q.near);gl.uniform1f(u.farPlane,q.far);gl.uniform1f(u.perspective,q.perspective?1:0);gl.uniform1f(u.isModel,0);gl.uniform1f(u.daylight,light.daylight);gl.uniform1f(u.emissive,0);gl.uniform1f(u.cutEnabled,0);gl.uniform1f(u.shadow,0);gl.uniform1f(u.textured,0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,this.white);gl.uniform1i(u.livery,0);
   this.bind(this.static);gl.drawArrays(gl.TRIANGLES,0,this.static.count);if(light.dark>.12){gl.uniform1f(u.emissive,1);this.bind(this.nightLights);gl.drawArrays(gl.TRIANGLES,0,this.nightLights.count);gl.uniform1f(u.emissive,0);}this.drawn={aircraft:0,vehicles:0,bridges:0,imported:0,branded:0,docked:0,openHatches:0,connectedStairs:0,connectedBelts:0,fuelHoses:0,gpuCables:0,groundActors:0,aircraftLights:0};
-  if(root.AIRPORT_LANDSIDE){gl.uniform1f(u.isModel,1);for(const v of root.AIRPORT_LANDSIDE.active(t)){const pos=C.project(c,w,h,v.x,v.z,0);if(pos[0]<-70||pos[0]>w+70||pos[1]<-70||pos[1]>h+70)continue;const key=v.kind+'/'+v.color;if(!transportCache.has(key))transportCache.set(key,transportMesh(v.kind,v.color));this.instance(transportCache.get(key),v.x,v.z,.22,v.heading); }gl.uniform1f(u.isModel,0);}
+  this.drawn.landsideVehicles=0;this.drawn.landsideTrains=0;this.drawn.landsideBuses=0;if(root.AIRPORT_LANDSIDE){gl.uniform1f(u.isModel,1);for(const v of root.AIRPORT_LANDSIDE.active(t)){const pos=C.project(c,w,h,v.x,v.z,0);if(pos[0]<-70||pos[0]>w+70||pos[1]<-70||pos[1]>h+70)continue;const key=v.kind+'/'+v.color;if(!transportCache.has(key))transportCache.set(key,transportMesh(v.kind,v.color));this.instance(transportCache.get(key),v.x,v.z,v.kind==='train'?.22:.13,v.heading);this.drawn.landsideVehicles++;if(v.kind==='train')this.drawn.landsideTrains++;if(v.kind==='bus')this.drawn.landsideBuses++; }gl.uniform1f(u.isModel,0);}
   if(!c.gpuModels||!M)return;
   const seen=(x,z,y=0,margin=150)=>{const a=C.project(c,w,h,x,z,y);return a[0]>-margin&&a[0]<w+margin&&a[1]>-margin&&a[1]<h+margin};
   const aa=O.active(t).filter(p=>seen(p.x,p.z,p.y,240)).map(p=>{const imported=root.AIRPORT_AUTHENTIC?.model(p.f.type,p.f.code,p.y<105);return {p,imported,m:imported||M.aircraft(p.f.type,p.f.code,p.y<105,['Approach','Landing','Entering runway','Take-off'].includes(p.state))}});
