@@ -74,3 +74,17 @@ jobs:
             done
             test "$ok" = 1
           done
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - name: Test actual public application in Chromium
+        run: mkdir -p screenshots && SCREENSHOT_DIR=screenshots python tests/browser.py https://hhhihihihpdwwd.github.io/airport-observatory/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: observatory-live-screenshots
+          path: screenshots
+          retention-days: 7

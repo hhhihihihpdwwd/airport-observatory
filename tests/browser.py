@@ -6,7 +6,10 @@ with sync_playwright() as p:
  b=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'),headless=True,args=['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
  page=b.new_page(viewport={'width':1440,'height':900},device_scale_factor=1)
  errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
- page.set_content(Path(sys.argv[1] if len(sys.argv)>1 else 'dist/preview.html').read_text());page.wait_for_function('window.AIRPORT_APP !== undefined',timeout=8000);page.wait_for_timeout(450)
+ source=sys.argv[1] if len(sys.argv)>1 else 'dist/preview.html'
+ if source.startswith('https://'): page.goto(source,wait_until='load',timeout=30000)
+ else: page.set_content(Path(source).read_text())
+ page.wait_for_function('window.AIRPORT_APP !== undefined',timeout=15000);page.wait_for_timeout(450)
  assert page.locator('#standCount').inner_text()=='120';assert page.locator('#error').is_hidden();assert page.locator('#time').inner_text()!='--:--:--'
  if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-overview.png'))
  before=page.evaluate('AIRPORT_APP.camera.scale');page.locator('#plus').click();page.wait_for_timeout(200);assert page.evaluate('AIRPORT_APP.camera.scale')>before
@@ -84,5 +87,36 @@ with sync_playwright() as p:
  assert not errors,errors
  page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(250);page.locator('#reset').click();assert page.locator('#scene').is_visible();assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
  assert not errors,errors
+ for width,height in [(320,700),(768,1024),(1920,1080)]:
+  page.set_viewport_size({'width':width,'height':height});page.wait_for_timeout(200)
+  assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+  assert page.locator('#scene').is_visible()
+  assert page.evaluate("()=>Number.isFinite(AIRPORT_APP.frameTime)")
+ page.set_viewport_size({'width':1440,'height':900})
+ page.locator('#reset').click()
+ page.locator('#flightBoard .board-row').first.focus()
+ page.wait_for_timeout(1500)
+ assert page.evaluate("document.activeElement.matches('.board-row')")
+ page.locator('#ambient').click()
+ page.keyboard.press('Escape')
+ assert page.locator('aside').is_visible()
+ page.locator('#reset').click()
+ assert not errors,errors
+ # Explicit fallback renderer smoke test, with a second independent browser page.
+ fallback=b.new_page(viewport={'width':1024,'height':768})
+ fallback_errors=[];fallback.on('pageerror',lambda e:fallback_errors.append(str(e)))
+ if source.startswith('https://'): fallback.goto(source+('&' if '?' in source else '?')+'canvas=1',wait_until='load')
+ else:
+  fallback.evaluate("""()=>{const old=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){if(type==='webgl'||type==='webgl2')return null;return old.call(this,type,...args)}}""")
+  fallback.set_content(Path(source).read_text())
+ fallback.wait_for_function('window.AIRPORT_APP !== undefined',timeout=15000)
+ assert 'Canvas' in fallback.evaluate('AIRPORT_APP.rendererMode')
+ fallback.locator('#lightMode').select_option('night')
+ fallback.locator('#cameraMode').select_option('west')
+ fallback.wait_for_timeout(500)
+ assert fallback.locator('#error').is_hidden()
+ assert fallback.locator('#dailyCount').inner_text()=='802'
+ assert not fallback_errors,fallback_errors
+ fallback.close()
  print('Browser checks passed: renderer, stats, zoom, views, stand selection, reset, real-time clock, responsive layout, no page errors.')
  b.close()
