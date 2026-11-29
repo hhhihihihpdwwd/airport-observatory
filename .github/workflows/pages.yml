@@ -105,6 +105,8 @@ jobs:
         run: |
           curl --fail --silent --show-error --retry 4 https://hhhihihihpdwwd.github.io/airport-observatory/authentic/manifest.json -o /tmp/airport-live-manifest.json
           cmp /tmp/airport-verified/manifest.json /tmp/airport-live-manifest.json
+          node -e 'const m=require("/tmp/airport-live-manifest.json");for(const t of Object.values(m.types))for(const g of t.groups)console.log(g.sha256+"  "+g.file);for(const [p,h] of Object.entries(m.textureHashes))console.log(h+"  "+p)' > /tmp/airport-asset-hashes
+          while IFS= read -r row; do hash="${row%%  *}"; file="${row#*  }"; encoded=$(python -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$file"); curl --fail --silent --show-error --retry 3 "https://hhhihihihpdwwd.github.io/airport-observatory/authentic/$encoded" -o /tmp/airport-live-asset; echo "$hash  /tmp/airport-live-asset" | sha256sum --check --status; done < /tmp/airport-asset-hashes
       - name: Test actual public application in Chromium
         run: mkdir -p screenshots && SCREENSHOT_DIR=screenshots python tests/browser.py https://hhhihihihpdwwd.github.io/airport-observatory/
       - uses: actions/upload-artifact@v4

@@ -4,9 +4,9 @@
 (function(root){
  const meshes=new Map(),assets=new Map(),images=new Map(),pending=new Map(),failed=new Map();
  let manifest=null,manifestError=null,revision=0;
- const base=new URL('authentic/',document.baseURI);
+ const base=/^https?:/.test(document.baseURI)?new URL('authentic/',document.baseURI):null;
  function url(path){if(!/^(?:source|geometry)\/[A-Za-z0-9_./ -]+$/.test(path)||path.includes('..'))throw Error('Unsafe model asset path');return new URL(path,base)}
- async function json(){const r=await fetch(new URL('manifest.json',base));if(!r.ok)throw Error('Aircraft asset manifest unavailable');const m=await r.json();if(m.version!==1||!m.types||!m.pairs)throw Error('Invalid manifest');manifest=m;revision++;return m}
+ async function json(){if(!base)throw Error('Local preview uses built-in models');const r=await fetch(new URL('manifest.json',base));if(!r.ok)throw Error('Aircraft asset manifest unavailable');const m=await r.json();if(m.version!==1||!m.types||!m.pairs)throw Error('Invalid manifest');manifest=m;revision++;return m}
  const ready=json().catch(e=>{manifestError=e.message;return null});
  function geometry(type){if(meshes.has(type))return meshes.get(type);
   const p=(async()=>{const def=manifest.types[type];if(!def)throw Error('Model type unavailable '+type);return Promise.all(def.groups.map(async g=>{const r=await fetch(url(g.file));if(!r.ok)throw Error('Geometry unavailable '+g.file);const data=new Float32Array(await r.arrayBuffer());if(data.length!==g.triangles*24||!data.every(Number.isFinite))throw Error('Malformed geometry '+g.file);return {key:'fg/'+g.file,data,stride:8,gear:g.gear,triangles:g.triangles}}))})();meshes.set(type,p);return p}

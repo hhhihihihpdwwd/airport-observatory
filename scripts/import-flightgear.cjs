@@ -10,13 +10,13 @@ const mkdir=p=>fs.mkdirSync(p,{recursive:true}),write=(p,d)=>{mkdir(path.dirname
 const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,''),base=s=>s.replace(/\\/g,'/').split('/').pop();
 const files=(dir)=>fs.existsSync(dir)?fs.readdirSync(dir,{withFileTypes:true}):[];
 const digest=p=>crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
-const manifest={version:1,source:'FlightGear AI data, Debian flightgear-data-ai 2024.1.5+dfsg-1',license:'GPL-2.0-or-later',sourceUrl:'https://packages.debian.org/sid/flightgear-data-ai',sourcePackage:'https://deb.debian.org/debian/pool/main/f/flightgear-data/flightgear-data_2024.1.5+dfsg.orig.tar.bz2',types:{},pairs:{},missing:[],coverage:{}};
+const manifest={version:1,textureHashes:{},source:'FlightGear AI data, Debian flightgear-data-ai 2024.1.5+dfsg-1',license:'GPL-2.0-or-later',sourceUrl:'https://packages.debian.org/sid/flightgear-data-ai',sourcePackage:'https://deb.debian.org/debian/pool/main/f/flightgear-data/flightgear-data_2024.1.5+dfsg.orig.tar.bz2',types:{},pairs:{},missing:[],coverage:{}};
 const allPairs=new Map();for(const f of O.flights){const k=f.type+'/'+f.code,p=allPairs.get(k)||{type:f.type,code:f.code,airline:f.airline,rotations:0};p.rotations++;allPairs.set(k,p)}
 for(const [type,def] of Object.entries(types)){
  const dir=path.join(src,def.dir),file=path.join(dir,'Models',def.file),text=fs.readFileSync(file,'utf8'),q=convert(parse(text),...O.types[type]);
  if(q.triangles<300||q.triangles>70000)throw Error(type+' unexpected triangles '+q.triangles);
  const textures=path.join(dir,'Textures'),liveries=files(textures).filter(d=>d.isDirectory()).map(d=>d.name);
- const allNames=q.groups.map(g=>base(g.texture)).filter(Boolean);
+ 
  const primary=q.groups.filter(g=>g.texture&&!g.gear).sort((a,b)=>b.data.length-a.data.length)[0];
  if(!primary)throw Error(type+' has no primary UV texture');
  const mainTex=base(primary.texture);
@@ -29,7 +29,7 @@ for(const [type,def] of Object.entries(types)){
  // Include model configuration and attribution documents adjacent to original geometry.
  for(const d of files(dir))if(d.isFile()&&(/\.xml$/i.test(d.name)||/^(readme|authors|copying|license|thanks)/i.test(d.name)))copy(path.join(dir,d.name),path.join(out,'source',def.dir,d.name));
  manifest.types[type]={variant:def.variant,source:sourcePath,groups,triangles:q.triangles,bounds:q.bounds,gear:q.gear,height:q.height};
- const saveTexture=(source)=>{if(!source)return null;const rel='source/'+path.relative(src,source).split(path.sep).join('/');copy(source,path.join(out,rel));return rel};
+ const saveTexture=(source)=>{if(!source)return null;const rel='source/'+path.relative(src,source).split(path.sep).join('/');copy(source,path.join(out,rel));manifest.textureHashes[rel]=digest(path.join(out,rel));return rel};
  const assignments=(selected)=>groups.map(g=>{if(!g.texture)return null;return saveTexture((selected&&find(selected,g.texture))||(neutral&&find(neutral,g.texture))||direct(g.texture))});
  for(const [key,p] of allPairs){if(p.type!==type)continue;
   const aliases=p.code==='LH'&&type==='B777F'?['LufthansaCargo']:codes[p.code];
