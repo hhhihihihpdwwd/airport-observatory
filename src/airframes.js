@@ -59,13 +59,14 @@ function mesh(type,code,tail){
  const out={faces,lines,points,m,L,S,base,skin,wingH,rootBack,tipBack};cache.set(key,out);return out;
 }
 function polygon(ctx,p,fill){ctx.beginPath();p.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1]));ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
-function render(ctx,project,camera,p,tail,light,t){
+function render(ctx,project,camera,p,tail,light,t,lightsOnly=false){
  const f=p.f,M=mesh(f.type,f.code,tail),a=p.heading*rad,s=Math.sin(a),c=Math.cos(a),angle=camera.angle;
  const gear=p.y<105,flaps=['Approach','Landing','Entering runway','Take-off'].includes(p.state);
  const scale=camera.scale;
  const transform=v=>[p.x+v[0]*c+v[1]*s,p.z+v[0]*s-v[1]*c,p.y+v[2]];
  const pr=v=>project(...transform(v));const depth=v=>{let q=transform(v);return root.AIRPORT_CAMERA?root.AIRPORT_CAMERA.depth(camera,...q):q[2]*Math.cos(angle)+q[1]*Math.sin(angle)};
  const brightness=.46+.54*light.daylight;
+ if(!lightsOnly){
  if(light.daylight>.05){const shadow=M.faces.filter((_,i)=>i%2===0);ctx.fillStyle='rgba(20,29,25,'+(.16*light.daylight)+')';ctx.beginPath();for(const f of shadow){let ps=f.p.map(v=>{let [x,z,y]=transform(v);return project(x+clamp(y*light.shadowX,-380,380),z+clamp(y*light.shadowZ,-380,380),0)});ctx.moveTo(...ps[0]);for(const q of ps.slice(1))ctx.lineTo(...q);ctx.closePath()}ctx.fill()}
  const list=M.faces.map(f=>{let d=depth(f.center);return {f,d}}).sort((a,b)=>a.d-b.d);
  for(const {f} of list){let k=f.shade*brightness;polygon(ctx,f.p.map(pr),color(f.c,k))}
@@ -73,6 +74,7 @@ function render(ctx,project,camera,p,tail,light,t){
  if(scale>.48)for(const l of M.lines){const a=pr(l.a),b=pr(l.b);ctx.strokeStyle=color(l.c,brightness);ctx.lineWidth=Math.max(.35,l.width*scale);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()}
  if(scale>.75&&M.L>33){const q=pr([0,M.L*.14,M.base+M.m.body*.5+.12]);ctx.save();ctx.translate(...q);ctx.rotate(a+(camera.yaw||0)-Math.PI/2);ctx.font='600 '+Math.max(3,Math.min(11,scale*2.7))+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color(tail,brightness);ctx.fillText(f.code,0,0);ctx.restore()}
  if(gear&&scale>.45)for(const q of M.points.filter(q=>q.kind==='gear')){const a=pr(q.p),b=pr([q.p[0],q.p[1],.13]);ctx.strokeStyle='#4b5255';ctx.lineWidth=Math.max(.5,scale*.33);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();ctx.fillStyle='#252b2d';ctx.beginPath();ctx.ellipse(b[0],b[1],Math.max(.7,q.r*scale*.65),Math.max(.65,q.r*scale),0,0,Math.PI*2);ctx.fill()}
+ }
  for(const q of M.points){if(q.kind==='prop'){const center=pr(q.p);ctx.strokeStyle='#49575dbb';ctx.lineWidth=Math.max(.5,scale*.17);for(let i=0;i<4;i++){let a=(p.state==='At gate'?0:t*24)+i*Math.PI/2;const end=pr([q.p[0]+Math.cos(a)*q.r,q.p[1],q.p[2]+Math.sin(a)*q.r]);ctx.beginPath();ctx.moveTo(...center);ctx.lineTo(...end);ctx.stroke()}continue}
   if(q.kind==='gear')continue;const blink=q.kind==='strobe'?p.speed>0&&t%1.35<.13:q.kind==='beacon'?p.state!=='At gate'&&t%1.1<.18:true;if(!blink)continue;
   const [x,y]=pr(q.p),col=q.kind==='red'||q.kind==='beacon'?'#ff5257':q.kind==='green'?'#67ffac':'#f1ffff',r=light.dark>.4?Math.max(1.3,scale*.4):Math.max(.55,scale*.25);

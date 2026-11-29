@@ -62,7 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           base="https://hhhihihihpdwwd.github.io/airport-observatory"
-          for file in index.html src/style.css src/world.js src/renderer.js src/operations.js src/ground.js src/ground-view.js src/flight-view.js src/visual.js src/airframes.js src/observatory.js src/app.js; do
+          for file in index.html src/style.css src/world.js src/camera.js src/renderer.js src/operations.js src/ground.js src/ground-view.js src/flight-view.js src/visual.js src/airframes.js src/vehicle-models.js src/meshes.js src/observatory.js src/app.js; do
             ok=0
             for attempt in {1..12}; do
               if curl --fail --silent --show-error --location --max-time 15 "$base/$file?revision=${GITHUB_SHA}" -o /tmp/airport-live-file && cmp -s "$file" /tmp/airport-live-file; then

@@ -37,34 +37,21 @@ function people(ctx,project,camera,entry,t){
 function vehicle(ctx,project,camera,v,parked=false){
  const k=G.kinds[v.role];if(!k)return;
  const [sx,sy]=project(v.x,v.z),scale=camera.scale,theta=v.heading*Math.PI/180,si=Math.sin(theta),co=Math.cos(theta),tilt=Math.cos(camera.angle);
- const tr=(x,y,h=0)=>[sx+(x*co+y*si)*scale,sy+(x*si-y*co)*scale*tilt-h*Math.sin(camera.angle)*scale];
+ const tr=(x,y,h=0)=>root.AIRPORT_CAMERA.local(project,v,x,y,h);
  const rect=(x,y,w,l,h,col,stroke='#4b5553')=>polygon(ctx,[[x-w/2,y-l/2],[x+w/2,y-l/2],[x+w/2,y+l/2],[x-w/2,y+l/2]].map(p=>tr(...p,h)),col,stroke);
- if(scale<.22){if(!parked){ctx.fillStyle=k.color;ctx.fillRect(sx-1.25,sy-1.25,2.5,2.5)}return}
+ if(scale<.22&&!camera.gpuModels){if(!parked){ctx.fillStyle=k.color;ctx.fillRect(sx-1.25,sy-1.25,2.5,2.5)}return}
  const l=k.l,w=k.w,h=v.role==='bus'?3:v.role==='catering'?4:v.role==='fuel'?3:1.9;
- rect(.45,-.5,w+.5,l+.5,0,'#26322c70',null);
- if(v.role==='bags'){
-  rect(0,l*.31,w,3.5,1.5,k.color);rect(0,l*.34,w*.8,.8,1.55,'#43545d');
-  for(let i=0;i<3;i++){const y=l*.06-i*3.1;rect(0,y,w,2.6,1.1,'#a6aeb0');rect(0,y,w*.76,2,1.18,'#8e7753');}
- }else if(v.role==='fuel'){
-  rect(0,0,w,l,1,'#d4d7d0');rect(0,l*.32,w,l*.27,2.4,'#e9e9dc');rect(0,-l*.1,w*.89,l*.62,3,k.color);rect(0,l*.38,w*.75,.7,2.45,'#3a535c');
- }else if(v.role==='belt'||v.role==='loader'||v.role==='stairs'){
-  rect(0,0,w,l,.7,k.color);rect(0,-l*.26,w*.9,l*.27,1.7,'#e4e6df');
-  if(v.role==='belt'){rect(0,l*.13,w*.8,l*.62,1.4,'#303a3d');for(let i=0;i<5;i++)rect(0,l*.01+i*.6,w*.72,.12,1.45,'#9b9f9b')}
-  else if(v.role==='stairs'){for(let i=0;i<8;i++)rect(0,-l*.25+i*.61,w*.83,.45,1.1+i*.36,'#d1d7d3')}
-  else{rect(0,0,w*.95,l*.64,2.8,'#6a7472');rect(0,0,w*.75,l*.46,2.9,'#b9b2a1')}
- }else if(v.role==='bus'){
-  rect(0,0,w,l,3,k.color);rect(0,l*.35,w*.85,1.5,3.1,'#40545f');for(let i=0;i<5;i++){rect(-w*.4,-l*.32+i*2.15,.42,1.65,3.06,'#536975');rect(w*.4,-l*.32+i*2.15,.42,1.65,3.06,'#536975')}rect(0,-l*.44,w*.85,.6,3.05,'#596a70');
- }else{
-  rect(0,0,w,l,h,k.color);rect(0,l*.28,w*.82,l*.18,h+.08,'#40545f');if(v.role==='catering'){rect(0,-l*.16,w*.97,l*.62,v.stage==='Working'?5.2:3.3,'#e7e9df')}
-  if(v.role==='follow'){rect(0,-.8,w*.9,1.3,h+.08,'#222c2d');rect(0,-.8,w*.6,.5,h+.13,'#e9ba3a')}
+ if(!camera.gpuModels){const M=root.AIRPORT_VEHICLE_MODELS.mesh(v.role,v.stage==='Working'||v.stage==='Passenger transfer'),C=root.AIRPORT_CAMERA,a=v.heading*Math.PI/180,s=Math.sin(a),c=Math.cos(a);
+  const depth=p=>C.depth(camera,v.x+p[0]*c+p[1]*s,v.z+p[0]*s-p[1]*c,p[2]);
+  const shade=(col,k)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(col.slice(i,i+2),16)*k))).toString(16).padStart(2,'0')).join('');
+  for(const f of M.faces.slice().sort((a,b)=>depth(a.center)-depth(b.center)))polygon(ctx,f.p.map(p=>tr(...p)),shade(f.c,f.shade));
  }
- if(scale>.7){for(const sign of [-1,1])for(const yy of [-l*.29,l*.29])rect(sign*w*.48,yy,.48,1.05,.35,'#253033',null)}
  if(!parked&&v.stage==='Working'&&v.role==='fuel'){const f=O.flights.find(f=>f.id===v.flight);if(f){const a=G.axes(f.stand).at(-6,-2);bar(ctx,project,point(v.x,v.z),a,.45,.2,'#303a3d')}}
  if(!parked&&v.stage==='Working'&&v.role==='gpu'){const f=O.flights.find(f=>f.id===v.flight);if(f){const a=G.axes(f.stand).at(-3,10);bar(ctx,project,point(v.x,v.z),a,.25,.1,'#bdad4e')}}
  if(!parked&&v.speed>0&&root.AIRPORT_OBSERVATORY.light.dark>.35){for(const x of [-w*.31,w*.31]){const p=tr(x,l*.47,1.1);ctx.fillStyle='#ffefc3';ctx.beginPath();ctx.arc(...p,Math.max(.7,scale*.21),0,Math.PI*2);ctx.fill()}}
  if(selectedVehicle?.id===v.id){ctx.strokeStyle='#e6c553';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,Math.max(8,l*scale*.72),0,Math.PI*2);ctx.stroke()}
 }
-function drawBelow(ctx,project,camera,w,h,t){refresh(t);if(!visible)return;for(const s of W.stands){if(s.kind!=='contact')continue;const [x,y]=project(s.x,s.z);if(x>-100&&x<w+100&&y>-100&&y<h+100)bridge(ctx,project,camera,s,standMap.get(s.id))}}
+function drawBelow(ctx,project,camera,w,h,t){refresh(t);if(!visible||camera.gpuModels)return;for(const s of W.stands){if(s.kind!=='contact')continue;const [x,y]=project(s.x,s.z);if(x>-100&&x<w+100&&y>-100&&y<h+100)bridge(ctx,project,camera,s,standMap.get(s.id))}}
 function drawAbove(ctx,project,camera,w,h,t){if(!visible)return;painted=[];if(camera.scale>.32){for(const e of standsCache){const [x,y]=project(e.p.x,e.p.z);if(x>-100&&x<w+100&&y>-100&&y<h+100)people(ctx,project,camera,e,t)}}
  const inside=v=>{const [x,y]=project(v.x,v.z);return x>-30&&x<w+30&&y>-30&&y<h+30};
  if(camera.scale>.85)for(const v of stagedCache){if(inside(v)&&!cache.some(a=>a.id===v.id)){vehicle(ctx,project,camera,v,true);painted.push(v)}}

@@ -7,10 +7,10 @@ function polygon(ctx,points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>i
 function aircraft(ctx,project,camera,p,selected,t){
  const f=p.f,[length,span]=O.types[f.type], [sx,sy]=project(p.x,p.z,p.y),[gx,gy]=project(p.x,p.z,0);
  const scale=Math.max(camera.scale,8/length),theta=p.heading*Math.PI/180,si=Math.sin(theta),co=Math.cos(theta),tilt=Math.cos(camera.angle);
- const tr=(x,y)=>[sx+(x*co+y*si)*scale,sy+(x*si-y*co)*scale*tilt];
+ const tr=(x,y)=>root.AIRPORT_CAMERA.local(project,p,x*scale/camera.scale,y*scale/camera.scale);
  const shape=(points,c,st)=>polygon(ctx,points.map(([x,y])=>tr(x,y)),c,st);
  const wide=span>40,prop=f.type==='Q400',big=f.type==='A380'||f.type.startsWith('B747'),l=length/2,w=span/2,body=wide?4.2:2.6,tail=colors[f.code]||'#365b7a';
- if(camera.scale>=.25){root.AIRPORT_AIRFRAMES.render(ctx,project,camera,p,tail,root.AIRPORT_OBSERVATORY.light,t);if(selected){ctx.strokeStyle='#b8f5d0';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,Math.max(12,span*scale*.63),0,Math.PI*2);ctx.stroke()}}else{
+ if(camera.gpuModels||camera.scale>=.25){root.AIRPORT_AIRFRAMES.render(ctx,project,camera,p,tail,root.AIRPORT_OBSERVATORY.light,t,!!camera.gpuModels);if(selected){ctx.strokeStyle='#b8f5d0';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,Math.max(12,span*scale*.63),0,Math.PI*2);ctx.stroke()}}else{
  const night=root.AIRPORT_OBSERVATORY.light.dark;ctx.save();ctx.globalAlpha=1-.36*night;
  if(p.y>1){ctx.fillStyle='#13211965';ctx.beginPath();ctx.ellipse(gx,gy,Math.max(3,span*camera.scale*.3),Math.max(2,length*camera.scale*.12),0,0,Math.PI*2);ctx.fill();}
  if(selected){ctx.strokeStyle='#b8f5d0';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,Math.max(12,span*scale*.63),0,Math.PI*2);ctx.stroke()}
@@ -25,7 +25,7 @@ function aircraft(ctx,project,camera,p,selected,t){
  }
  if(selected||camera.scale>.5&&p.state!=='At gate'){ctx.font='600 10px system-ui';ctx.textAlign='center';ctx.textBaseline='top';const text=p.flight+' · '+Math.round(p.speed)+' km/h';const width=ctx.measureText(text).width+8;ctx.fillStyle='#142024e6';ctx.fillRect(sx-width/2,sy+Math.max(9,length*scale*.6),width,15);ctx.fillStyle='#f2e5ad';ctx.fillText(text,sx,sy+Math.max(10,length*scale*.6)+2)}
 }
-function draw(ctx,project,camera,w,h,t){current=O.active(t);for(const p of current.slice().sort((a,b)=>a.y-b.y)){const [x,y]=project(p.x,p.z,p.y);if(x>-100&&x<w+100&&y>-100&&y<h+100)aircraft(ctx,project,camera,p,selection?.id===p.f.id,t)}}
+function draw(ctx,project,camera,w,h,t){current=O.active(t);for(const p of current.slice().sort((a,b)=>root.AIRPORT_CAMERA.depth(camera,a.x,a.z,a.y)-root.AIRPORT_CAMERA.depth(camera,b.x,b.z,b.y))){const [x,y]=project(p.x,p.z,p.y);if(x>-100&&x<w+100&&y>-100&&y<h+100)aircraft(ctx,project,camera,p,selection?.id===p.f.id,t)}}
 function selectedPosition(t){if(!selection)return null;return O.state(selection,t)}
 function pick(x,y,project,camera,t){let best=null,dist=Infinity;for(const p of O.active(t)){const [sx,sy]=project(p.x,p.z,p.y),d=Math.hypot(sx-x,sy-y);if(d<Math.max(6,O.types[p.f.type][1]*camera.scale*.45)&&d<dist){best=p;dist=d}}return best}
 function setSelected(f,mode,t,focus){selection=f;follow=!!focus;detailTick=-1;boardTick=-1;updateDetails(t,mode);return selectedPosition(t)}
