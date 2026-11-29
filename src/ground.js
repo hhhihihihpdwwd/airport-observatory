@@ -156,5 +156,10 @@ function status(f,t){const p=plans.get(f.id);const s=O.state(f,t);if(!s||!p)retu
  return {phase:phase(p,u),u,bridge:bridge(f,u),chocks:u>=f.on+18&&u<f.off-45,cones:u>=f.on+30&&u<f.off-55,stairs:f.stand.kind==='remote'&&u>=f.on+105&&u<f.off-190,tasks:ts,progress:clamp((u-f.on)/(f.off-f.on)),deboard:clamp((u-(f.on+110))/(p.debEnd-f.on-110)),board:clamp((u-p.boardStart)/(p.boardEnd-p.boardStart)),active:ts.filter(x=>x.status==='active')};
 }
 function activeStands(t){return O.active(t).filter(p=>p.state==='At gate').map(p=>({p,status:status(p.f,t)}))}
-return {kinds,plans,jobs,shuttles,axes,location,line,bridge,status,activeStands,vehicles,vehicleAt,busAt,blocked,crossing,localTime,shuttlePath};
+// A distributed apron fleet has a persistent parking position per unit.
+const parking=new Map();
+for(const j of jobs)if(!parking.has(j.id))parking.set(j.id,{...j.base,id:j.id,role:j.role,gate:j.gate,action:'Available for dispatch',stage:'Parked',heading:90,speed:0});
+for(const j of shuttles)if(!parking.has(j.id))parking.set(j.id,{...j.inLeg.home,id:j.id,role:'bus',gate:j.gate,action:'At terminal bus bay',stage:'Parked',heading:90,speed:0});
+function staged(active){const ids=new Set(active.map(v=>v.id));return [...parking.values()].filter(v=>!ids.has(v.id))}
+return {kinds,plans,jobs,shuttles,axes,location,line,bridge,status,activeStands,vehicles,vehicleAt,busAt,blocked,crossing,localTime,shuttlePath,parking,staged};
 });

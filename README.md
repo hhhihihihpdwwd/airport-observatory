@@ -21,3 +21,6 @@ Add explicit taxi graph with reserved segments, deterministic schedule and aircr
 
 ## Phase 2 — Flight Operations v0.2.0
 A deterministic fictional daily timetable, runway and gate scheduling, taxi routes, pushback and takeoff, aircraft overlays, active aircraft details and live boards. Airport-local time (Europe/Berlin), repeating daily schedule, passenger movements 05:00–23:00 and reduced overnight cargo. Aircraft dimensions and simplified ground speeds are simulated. The airport is not real, flight numbers and load figures are fictional. Phase 3 adds ground handling; boarding statuses currently represent schedule-derived milestones only. Phase 4 adds detailed 3D aircraft and liveries.
+
+## Phase 3 — Living Airport v0.3.0
+Rotation-linked deterministic service jobs, animated aircraft bridge and apron equipment, passenger shuttles with reserved crossing trajectories, representative crew and passengers, service vehicle inspector, ground activity layer and turnaround details. Distributed local service pools are a simplified model; crew and passenger visuals are representative, and ground vehicles are simplified projected geometry pending Phase 4. Timetable and runway scheduling remain unchanged. Night cargo is included. No random events or operational real-world data.

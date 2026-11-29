@@ -31,6 +31,20 @@ with sync_playwright() as p:
  page.locator('#followFlight').click();assert page.locator('#followFlight').inner_text()=='Follow aircraft'
  page.locator('#reset').click();assert page.locator('#flightDetails').is_hidden()
  assert not errors,errors
+ assert int(page.locator('#vehicleCount').inner_text())>=0
+ assert int(page.locator('#serviceCount').inner_text())>=0
+ assert int(page.locator('#busCount').inner_text())>=0
+ page.locator('#groundToggle').click()
+ assert page.locator('#groundToggle').get_attribute('aria-pressed')=='false'
+ page.locator('#groundToggle').click()
+ assert page.locator('#groundToggle').get_attribute('aria-pressed')=='true'
+ page.evaluate("()=>{const a=AIRPORT_APP.operations,g=AIRPORT_APP.ground,t=a.localSeconds();const s=g.activeStands(t);if(s.length)AIRPORT_APP.selectFlight(s[0].p.f,'arr',true)}")
+ if page.locator('#flightDetails').is_visible():
+  assert page.locator('.turnaround').is_visible()
+  assert page.locator('.ground-task').count()>0
+ page.locator('#reset').click()
+ assert page.locator('#groundVehicleDetails').is_hidden()
+ assert not errors,errors
  page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(250);page.locator('#reset').click();assert page.locator('#scene').is_visible();assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
  assert not errors,errors
  print('Browser checks passed: renderer, stats, zoom, views, stand selection, reset, real-time clock, responsive layout, no page errors.')

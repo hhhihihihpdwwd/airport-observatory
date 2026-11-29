@@ -23,7 +23,7 @@ function world(){
  dashed(-1900,r.z,1900,r.z,1.7,.3,'#e0e0d9',30,30);}
  for(const s of W.stands){const wide=s.size==='wide',w=wide?77:56,d=wide?104:82;rect(s.x,s.z,w,d,.31,'#9b9d94');for(let sign of [-1,1]){line(s.x+sign*w/2,s.z-d/2,s.x+sign*w/2,s.z+d/2,1.1,.34,'#c9b36b');line(s.x-w/2,s.z+sign*d/2,s.x+w/2,s.z+sign*d/2,1.1,.34,'#c9b36b')}
  line(s.x,s.z,s.x,s.taxiZ,1.15,.36,'#dbc36a');line(s.x-6,s.z+(s.heading===0?-1:1)*20,s.x+6,s.z+(s.heading===0?-1:1)*20,1.2,.36,'#f3d16e');
- if(s.kind==='contact'){const b=s.side;box(s.x+13,s.pierZ+b*45,9,20,5,'#b4c3bf',5);box(s.x+13,s.pierZ+b*67,9,30,4,'#a7b5b4',5);box(s.x+7,s.pierZ+b*83,18,8,4,'#b0c1c1',5);box(s.x+13,s.pierZ+b*61,2.5,2.5,5,'#6a7777')}
+ if(s.kind==='contact'){const b=s.side;box(s.x+13,s.pierZ+b*39,9,14,5,'#b4c3bf',5);box(s.x+13,s.pierZ+b*47,8,8,5,'#a7b5b4',5);box(s.x+13,s.pierZ+b*48,2.5,2.5,5,'#6a7777')}
  }
  for(const b of W.buildings){rect(b.x+9,b.z+11,b.w+10,b.d+10,.4,'#626b63');box(b.x,b.z,b.w,b.d,b.h,b.type==='pier'?'#aab9ba':b.type==='cargo'?'#909d9c':'#a0aeac');if(b.type==='pier'){box(b.x,b.z,b.w-12,9,1.7,'#c8d1cc',b.h);for(let x=b.x-b.w/2+38;x<b.x+b.w/2;x+=62){box(x,b.z,31,17,1.2,'#778d92',b.h+.1);for(let side of [-1,1])box(x,b.z+side*(b.d/2+.2),40,.8,4,'#526d75',b.h-7)}}else if(b.type==='tower'){box(b.x,b.z,52,52,10,'#78929a',b.h);box(b.x,b.z,56,56,2,'#cad2ce',b.h+10)}else{for(let x=b.x-b.w/2+24;x<b.x+b.w/2-10;x+=45)box(x,b.z,19,12,2,'#78898c',b.h);}}
  // Staging lots, service buildings, perimeter vegetation.
