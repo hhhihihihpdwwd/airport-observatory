@@ -42,3 +42,6 @@ Safety cones, wheel chocks, ground crew and representative passengers now use re
 
 ## Visual realism v1.4.0
 Removed wheel chock graphics and chock-specific animation; safety intervals remain. Removed convex screen-space occlusion cutout and per-gate radial glow. WebGL lighting uses neutral world-space roof/apron light zones, physical lamp fixtures, depth-tested taxi/runway lights and geometry-derived navigation lamps (off at parked stands). Refined pavement joints, safety markings and bridge glazing. Lighting remains an analytic approximation, not ray-traced photometry; Canvas uses a simplified night view. Previous ground-service connections and schedules are retained.
+
+## Airport City v1.5.0
+Original fictional airfield unchanged. New airport city southeast of the perimeter with procedural fields, 605 trees, roads, terminal loop, rail station, bus terminal, hotel, parking garages, open car parks, rental and logistics buildings. Deterministic road traffic, rail service every ten minutes in each direction and a half-hourly bus, with station dwell. All are simulated, and geometry and materials are procedural, not photographic scans. Airport City button opens the landside district.

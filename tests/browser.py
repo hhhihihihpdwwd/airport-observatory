@@ -186,6 +186,15 @@ with sync_playwright() as p:
   page.evaluate("()=>{AIRPORT_OPS.localSeconds=window.__airportWallClock;AIRPORT_APP.reset()}")
   page.locator('#lightMode').select_option('day')
   assert not errors,errors
+  page.locator('#landsideJump').click()
+  page.wait_for_timeout(500)
+  assert page.evaluate('AIRPORT_APP.camera.x')>4000
+  assert page.evaluate('AIRPORT_LANDSIDE.trees.length')==605
+  assert page.locator('#nextRail').inner_text().endswith('min')
+  assert page.locator('#nextPublicBus').inner_text().endswith('min')
+  if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-city.png'))
+  page.evaluate('AIRPORT_APP.reset()')
+  assert not errors,errors
   print('FlightGear import coverage:',coverage)
  # Explicit fallback renderer smoke test, with a second independent browser page.
  fallback=b.new_page(viewport={'width':1024,'height':768})
