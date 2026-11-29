@@ -57,12 +57,12 @@ function buildPath(s,run,departure){
  const z=run.z, sg=Math.sign(z), parallel=sg*945, cross=s.kind==='contact'?(Math.abs(s.x)>1130?Math.sign(s.x)*2260:0):Math.sign(s.x)*2260;
  const pts=[], add=(x,z,y=0)=>pts.push({x,z,y}), seg=[];
  function go(x,z,y,speed,state,profile='linear',fixed){const a=pts.at(-1),d=Math.hypot(x-a.x,z-a.z,y-a.y);if(d<.01)return;add(x,z,y);const t=round5(fixed||d/speed);seg.push({a,b:pts.at(-1),t,state,profile});}
- const tax=(x,z)=>go(x,z,0,10,'Taxiing');
+ const tax=(x,z)=>go(x,z,0,12,'Taxiing');
  let rwStart=0,rwEnd=0;
  if(!departure){
   add(-3250,z,155);go(-1700,z,0,66,'Approach','linear',25);
   go(500,z,0,37,'Landing','brake',60);
-  tax(500,sg*1080);tax(370,parallel);rwEnd=seg.reduce((a,b)=>a+b.t,0);
+  tax(500,sg*1080);rwEnd=seg.reduce((a,b)=>a+b.t,0);tax(370,parallel);
   tax(cross,parallel);tax(cross,s.taxiZ);tax(s.x,s.taxiZ);go(s.x,s.z,0,3.8,'Docking');
  }else{
   add(s.x,s.z);go(s.x,s.taxiZ,0,2.7,'Pushback');tax(cross,s.taxiZ);tax(cross,parallel);tax(-1800,parallel);tax(-1930,sg*1080);
@@ -72,7 +72,7 @@ function buildPath(s,run,departure){
  const parkedHeading=mod(Math.atan2(0,-(s.z-s.taxiZ))*180/Math.PI,360);
  function at(t){t=clamp(t,0,time);let i=seg.findIndex(p=>t<p.end);if(i<0)i=seg.length-1;const p=seg[i],q=clamp((t-p.start)/p.t,0,1);let u=q,v=1;
   if(p.profile==='brake'){u=1.65*q-.65*q*q;v=1.65-1.3*q}
-  if(p.profile==='accelerate'){u=.2*q+.8*q*q;v=.2+1.6*q}
+  if(p.profile==='accelerate'){u=.45*q+.55*q*q;v=.45+1.1*q}
   let heading=p.heading;const blend=(a,b,f)=>mod(a+mod(b-a+180,360)*f-180*f,360);
   if(p.state!=='Pushback'){if(i&&q*p.t<3)heading=blend(seg[i-1].heading,p.heading,(q*p.t+3)/6);if(i+1<seg.length&&(1-q)*p.t<3)heading=blend(p.heading,seg[i+1].heading,(3-(1-q)*p.t)/6);}
   return {x:p.a.x+(p.b.x-p.a.x)*u,z:p.a.z+(p.b.z-p.a.z)*u,y:p.a.y+(p.b.y-p.a.y)*u,heading,speed:Math.hypot(p.b.x-p.a.x,p.b.z-p.a.z)/p.t*v*3.6,state:p.state};
@@ -87,12 +87,12 @@ function plan(){
  const grid=Array.from({length:SLOTS},()=>null), rwy={N:new Uint8Array(SLOTS),S:new Uint8Array(SLOTS)}, gates=new Map(W.stands.map(s=>[s.id,[]])), out=[];
  const slot=t=>mod(Math.round(t/STEP),SLOTS), key=(x,z)=>Math.floor(x/CELL)+','+Math.floor(z/CELL);
  function clear(path,start,r){
-  for(let t=path.rwStart-25;t<=path.rwEnd+45;t+=STEP)if(rwy[r][slot(start+t)])return false;
+  for(let t=path.rwStart-5;t<=path.rwEnd+20;t+=STEP)if(rwy[r][slot(start+t)])return false;
   for(const [t,x,z] of path.samples){const g=grid[slot(start+t)];if(!g)continue;const ix=Math.floor(x/CELL),iz=Math.floor(z/CELL);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const list=g.get((ix+dx)+','+(iz+dz));if(list&&list.some(p=>(p[0]-x)**2+(p[1]-z)**2<SAFE*SAFE))return false}}
   return true;
  }
  function reserve(path,start,r){
-  for(let t=path.rwStart-25;t<=path.rwEnd+45;t+=STEP)rwy[r][slot(start+t)]=1;
+  for(let t=path.rwStart-5;t<=path.rwEnd+20;t+=STEP)rwy[r][slot(start+t)]=1;
   for(const [t,x,z] of path.samples){const n=slot(start+t),g=grid[n]||(grid[n]=new Map()),k=key(x,z);if(!g.has(k))g.set(k,[]);g.get(k).push([x,z]);}
  }
  const gateClear=(s,a,b)=>gates.get(s.id).every(([c,d])=>[-DAY,0,DAY].every(k=>b+90<=c+k||a>=d+k+90));
