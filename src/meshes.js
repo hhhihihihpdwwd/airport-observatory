@@ -31,6 +31,9 @@ function detail(name){const key='detail/'+name;if(cache.has(key))return cache.ge
  else if(name==='hold'){box(0,0,0,.035,1,1,'#151c20');box(.02,0,0,.035,1,.09,'#49575d')}
  else if(name==='bag'){box(0,0,0,.55,.72,.37,'#555d6c');box(0,0,.37,.22,.07,.09,dark);box(.18,0,.02,.08,.68,.35,'#9b7955')}
  else if(name==='hose'){box(0,.5,-.045,.085,1,.085,'#293337')}
+ else if(name==='cone'){box(0,0,0,.40,.40,.055,'#3e4543');const a=Array.from({length:12},(_,i)=>[Math.cos(i*Math.PI/6)*.18,Math.sin(i*Math.PI/6)*.18,.05]),b=a.map(p=>[p[0]*.37,p[1]*.37,.46]),c=a.map(p=>[p[0]*.10,p[1]*.10,.66]);for(let i=0;i<12;i++){const j=(i+1)%12;add([a[i],a[j],b[j],b[i]],'#f38b32');add([b[i],b[j],c[j],c[i]],'#efbd8e')}add(c,'#f28a32')}
+ else if(name==='chock'){const a=[[-.42,-.22,0],[.42,-.22,0],[.42,.22,0],[-.42,.22,0]],b=[[-.42,.15,.28],[.42,.15,.28]];add(a,'#9b792c');add([a[0],a[1],b[1],b[0]],'#dbb24d');add([a[1],a[2],b[1]],'#9e7d32');add([a[2],a[3],b[0],b[1]],'#c5a14a');add([a[3],a[0],b[0]],'#ad9039')}
+ else if(name==='crew'||name.startsWith('passenger')){const uniform=name==='crew',col=uniform?'#d9cd42':['#4d6879','#bab5a7','#865f6a','#547e7e'][Number(name.at(-1))]||'#547e7e';for(const side of [-1,1]){box(side*.11,0,0,.16,.28,.14,'#26343a');box(side*.11,0,.14,.15,.15,.65,'#394950');box(side*.235,0,.77,.13,.16,.55,col)}box(0,0,.78,.40,.25,.58,col);box(0,0,1.36,.22,.21,.23,'#d7bca2');if(uniform){box(0,0,1.57,.28,.27,.12,'#e6d44c');box(0,0,1.03,.41,.26,.055,'#d6e0d1')}}
  else if(name==='powerCable'){box(0,.5,-.025,.065,1,.065,'#343c37')}
  else if(name==='powerPlug'){box(-.10,0,-.10,.22,.21,.20,'#d7b743');box(-.24,0,-.065,.13,.12,.13,dark)}
  else if(name==='fuelCoupling'){cyl(0,0,-.10,.12,.25,steel,'y');cyl(0,0,-.23,.09,.13,dark,'y')}

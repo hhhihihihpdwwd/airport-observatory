@@ -36,3 +36,6 @@ All 401 original rotations, arrivals, stand assignments, flight numbers and sour
 
 ## Ground fixes v1.3.1
 Geometry-sampled sidewall cargo hatches, nose-side power plug and under-wing fuel coupling; depth-tested cables approach the port from outside or below. Ground overlays use a conservative projected aircraft silhouette mask; stand labels move off the aircraft centre. The On Ground tab lists all parked and surface-moving aircraft, stand or movement status, and focuses the selected aircraft. Service ports are geometry-based visual approximations, not exact manufacturer maintenance coordinates. The fallback uses simplified equipment. Flight schedule and service timings are unchanged.
+
+### v1.3.2 depth correction
+Safety cones, wheel chocks, ground crew and representative passengers now use real depth-tested 3D geometry in WebGL, eliminating the old apron overlay that could draw them over fuselages and wings. The Canvas fallback retains the simplified animation. Positioning of chocks remains representative rather than model-specific tire attachment.

@@ -34,6 +34,21 @@ function people(ctx,project,camera,entry,t){
   const c=mix(a,b,.2+((t*.025)%1)*.5);crew(ctx,project,camera,c.x-6,c.z);
  }
 }
+// Real 3D ground actors: the scene depth buffer decides whether they are visible.
+function actors(entry,t,vehicles){
+ const {p,status:s}=entry,f=p.f,ax=G.axes(f.stand),[len,span]=O.types[f.type],out=[];
+ const put=(name,v,y=0,heading=p.heading)=>out.push({name,x:v.x,z:v.z,y,heading});
+ if(s.cones)for(const [x,u] of [[-span*.55,0],[span*.55,0],[-8,len*.55],[8,len*.55],[0,-len*.55]])put('cone',ax.at(x,u),.43);
+ if(s.chocks)for(const x of [-3.5,3.5]){put('chock',ax.at(x,-len*.1),.43);put('chock',ax.at(x,-len*.1-1.6),.43,p.heading+180)}
+ const task=s.active.find(x=>x.id==='chocks'||x.id==='clear');if(task)for(let i=0;i<3;i++){const a=ax.at(-18+i*5,18-i*5),b=ax.at(-4+i*4,-len*.08),q=task.id==='clear'?1-task.progress:task.progress;put('crew',mix(a,b,q),.43)}
+ const servicing=s.active.filter(x=>!['chocks','clear','board','deboard','bridge','stairs','disconnect','final','pushprep','push'].includes(x.id));
+ for(let i=0;i<Math.min(5,servicing.length);i++){const angle=i*1.7+t*.035;put('crew',ax.at((i%2?1:-1)*(10+i*2)+Math.sin(angle)*2,(i-2)*len*.12+Math.cos(angle)*2),.43)}
+ const passenger=s.active.find(x=>x.id==='board'||x.id==='deboard');if(passenger&&f.stand.kind==='remote'){
+ const buses=vehicles.filter(v=>v.role==='bus'&&v.gate===f.gate&&v.stage==='Passenger transfer'&&v.action===(passenger.id==='board'?'Departing passengers':'Arriving passengers'));
+ if(buses.length)for(let i=0;i<8;i++){const bus=buses[i%buses.length],q=((t*.065+i*.137)%1+1)%1,rr=passenger.id==='board'?1-q:q,stair=G.location(f.stand,f.type,'stairs').target,side=-ax.nose,door=ax.at(side*1.8,len*.31),height=root.AIRPORT_DOCKING.specs[f.type][0],pos=rr<.26?mix(door,stair,rr/.26):mix(stair,bus,(rr-.26)/.74),y=rr<.26?height*(1-rr/.26):0;put('passenger'+(i%4),pos,y+.43)}
+ }else if(passenger&&f.stand.kind==='contact'&&s.bridge>.9){const a=ax.at(15,len*.31),b=point(f.stand.x+ax.nose*13,f.stand.pierZ+f.stand.side*45),c=mix(a,b,.2+((t*.025)%1)*.5);put('crew',{x:c.x-6,z:c.z},.43)}
+ return out
+}
 function vehicle(ctx,project,camera,v,parked=false){
  const k=G.kinds[v.role];if(!k)return;
  const [sx,sy]=project(v.x,v.z),scale=camera.scale,theta=v.heading*Math.PI/180,si=Math.sin(theta),co=Math.cos(theta),tilt=Math.cos(camera.angle);
@@ -52,7 +67,7 @@ function vehicle(ctx,project,camera,v,parked=false){
  if(selectedVehicle?.id===v.id){ctx.strokeStyle='#e6c553';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,Math.max(8,l*scale*.72),0,Math.PI*2);ctx.stroke()}
 }
 function drawBelow(ctx,project,camera,w,h,t){refresh(t);if(!visible||camera.gpuModels)return;for(const s of W.stands){if(s.kind!=='contact')continue;const [x,y]=project(s.x,s.z);if(x>-100&&x<w+100&&y>-100&&y<h+100)bridge(ctx,project,camera,s,standMap.get(s.id))}}
-function drawAbove(ctx,project,camera,w,h,t){if(!visible)return;painted=[];if(camera.scale>.32){for(const e of standsCache){const [x,y]=project(e.p.x,e.p.z);if(x>-100&&x<w+100&&y>-100&&y<h+100)people(ctx,project,camera,e,t)}}
+function drawAbove(ctx,project,camera,w,h,t){if(!visible)return;painted=[];if(camera.scale>.32&&!camera.gpuModels){for(const e of standsCache){const [x,y]=project(e.p.x,e.p.z);if(x>-100&&x<w+100&&y>-100&&y<h+100)people(ctx,project,camera,e,t)}}
  const inside=v=>{const [x,y]=project(v.x,v.z);return x>-30&&x<w+30&&y>-30&&y<h+30};
  if(camera.scale>.85)for(const v of stagedCache){if(inside(v)&&!cache.some(a=>a.id===v.id)){vehicle(ctx,project,camera,v,true);painted.push(v)}}
  for(const v of cache){if(inside(v)){vehicle(ctx,project,camera,v);painted.push(v)}}
@@ -66,5 +81,5 @@ function taskHtml(f,t){const s=G.status(f,t);if(!s||s.u<f.on||s.u>f.off+f.depart
  return '<section class="turnaround"><div class="eyebrow">LIVE TURNAROUND</div><div class="ground-phase">'+s.phase+'</div><div class="ground-progress"><span style="width:'+Math.round(s.progress*100)+'%"></span></div><div class="ground-summary">'+Math.round(s.progress*100)+'% of scheduled gate time · '+(s.cargoOpen>.1?'Cargo hatch open · ':'')+(f.stand.kind==='contact'?'Bridge '+Math.round(s.bridge*100)+'%':f.freight?'Cargo apron':'Remote stand')+'</div>'+rows.map(a=>'<div class="ground-task '+a.status+'"><i></i><span>'+a.label+'</span><small>'+ (a.status==='active'?Math.round(a.progress*100)+'%':a.status==='done'?'Done':O.hhmm(a.start))+'</small></div>').join('')+'</section>'
 }
 function init(){const b=$('groundToggle');b.onclick=()=>{visible=!visible;b.classList.toggle('active',visible);b.setAttribute('aria-pressed',String(visible));if(!visible)clear()}}
-root.AIRPORT_GROUND_VIEW={drawBelow,drawAbove,pick,select,clear,taskHtml,init,refresh,get selected(){return selectedVehicle},get visible(){return visible}};
+root.AIRPORT_GROUND_VIEW={actors,drawBelow,drawAbove,pick,select,clear,taskHtml,init,refresh,get selected(){return selectedVehicle},get visible(){return visible}};
 })(globalThis);
