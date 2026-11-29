@@ -148,7 +148,7 @@ function extendStays(flights){
   // Leave time for the previous tug and the incoming stand service to clear.
   let cap=Math.min(next-900,f.approach+DAY-p.time-600);
   const overnight=old>=DAY||f.on>=16*3600&&next>=DAY+6*3600;
-  let desired=overnight?Math.max(old,DAY+5*3600+((Number(f.id.slice(1))*137)%5700)):Math.max(old,f.on+(wide?(f.type==='A380'||f.type==='B747'?225:180):95)*60);
+  let desired=overnight?Math.max(old,DAY+5*3600+((Number(f.id.slice(1))*137)%5700)):Math.max(old,f.on+(wide?(f.type==='A380'||f.type==='B747'?270:225):145)*60);
   desired=Math.min(cap,desired);if(desired<old+60)continue;
   change(f,p,old,false);
   let chosen=old;
