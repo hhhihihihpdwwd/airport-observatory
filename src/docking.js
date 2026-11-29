@@ -17,7 +17,7 @@ function surface(mesh,u,h,side,radius){let best=-Infinity;
 // Fit lower hold opening to the real sidewall, not the belly.
 function cargoProfile(mesh,u,sill,lower,r,w,h){
  let best=null;const target=Math.max(lower+h/2,sill-.28);
- for(let y=Math.max(.85,lower);y<=sill+.65;y+=.15){
+ for(let y=Math.max(.85,lower);y<=sill+2.5;y+=.15){
   const center=surface(mesh,u,y+h*.5,1,r),edge=[surface(mesh,u-w*.43,y+.08,1,r),surface(mesh,u+w*.43,y+.08,1,r),surface(mesh,u-w*.43,y+h-.08,1,r),surface(mesh,u+w*.43,y+h-.08,1,r)];
   if(center===null||edge.some(x=>x===null||x<r*.57)||center<r*.76)continue;
   const score=Math.abs(y+h/2-target)+Math.abs(center-r)*.18;
@@ -33,8 +33,8 @@ function underside(mesh,x,u){let best=Infinity;for(const part of pieces(mesh)){i
  const v=((x-d[a])*dz2-(u-d[a+2])*dx2)/det,w=(dx1*(u-d[a+2])-dz1*(x-d[a]))/det;if(v<0||w<0||v+w>1)continue;
  const y=d[a+1]+v*(d[b+1]-d[a+1])+w*(d[c+1]-d[a+1]);if(y>.65&&y<best)best=y;
  }}return Number.isFinite(best)?best:null}
-function fuelProfile(mesh,L,S,r,sill){for(const x of [-Math.max(r+1.5,S*.18),-S*.22,-S*.27])for(const u of [L*.035,0,-L*.04,L*.09,-L*.10]){const y=underside(mesh,x,u);if(y!==null&&y<sill+3)return {x,u,y,fitted:true}}return {x:-Math.max(r+1.5,S*.21),u:0,y:sill*.76,fitted:false}}
-function gpuProfile(mesh,L,r,sill){for(const u of [L*.30,L*.25,L*.35])for(const y of [sill*.65,sill*.77,sill*.9]){const x=surface(mesh,u,y,-1,r);if(x!==null&&x>r*.53)return {x:-x,u,y,fitted:true}}return {x:-r*.85,u:L*.30,y:sill*.78,fitted:false}}
+function fuelProfile(mesh,L,S,r,sill){let best=null;for(const x of [-Math.max(r+1.5,S*.115),-Math.max(r+1.8,S*.15),-S*.20,-S*.25])for(const u of [L*.035,0,-L*.04,L*.09,-L*.10]){const y=underside(mesh,x,u);if(y===null||y<1.0||y>sill+4)continue;const score=y-.12*Math.abs(x)-.025*Math.abs(u);if(!best||score>best.score)best={x,u,y,fitted:true,score}}if(best)return best;return {x:-Math.max(r+1.5,S*.21),u:0,y:sill*.76,fitted:false}}
+function gpuProfile(mesh,L,r,sill){for(const u of [L*.30,L*.25,L*.35])for(const y of [sill*.65,sill*.77,sill*.9,sill+0.5,sill+1.0,sill+1.5]){const x=surface(mesh,u,y,-1,r);if(x!==null&&x>r*.53)return {x:-x,u,y,fitted:true}}return {x:-r*.85,u:L*.30,y:sill*.78,fitted:false}}
 function local(p,v){const a=p.heading*Math.PI/180,c=Math.cos(a),s=Math.sin(a),dx=v.x-p.x,dz=v.z-p.z;return {x:dx*c+dz*s,u:dx*s-dz*c,y:v.y-(p.y||0)}}
 function serviceRoute(p,vehicle,port,kind,len){
  const start=world(vehicle,0,-len*.34,kind==='gpu'?.85:1.04),a=local(p,start),ground=.46;
