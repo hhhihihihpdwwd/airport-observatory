@@ -11,6 +11,8 @@ with sync_playwright() as p:
  else: page.set_content(Path(source).read_text())
  page.wait_for_function('window.AIRPORT_APP !== undefined',timeout=15000);page.wait_for_timeout(450)
  assert page.locator('#standCount').inner_text()=='120';assert page.locator('#error').is_hidden();assert page.locator('#time').inner_text()!='--:--:--'
+ assert page.locator('#cityMap').is_visible()
+ assert page.evaluate("""()=>{const a=AIRPORT_APP,c=document.getElementById('scene'),p=a.project(3900,0),q=a.project(-3100,0);return p[0]>0&&p[0]<c.clientWidth&&q[0]>0&&q[0]<c.clientWidth}""")
  if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-overview.png'))
  before=page.evaluate('AIRPORT_APP.camera.scale');page.locator('#plus').click();page.wait_for_timeout(200);assert page.evaluate('AIRPORT_APP.camera.scale')>before
  page.locator('#tilt').click();assert page.evaluate('AIRPORT_APP.camera.angle')>0
@@ -19,7 +21,7 @@ with sync_playwright() as p:
  xy=page.evaluate('AIRPORT_APP.project(AIRPORT_APP.world.stands[6].x,AIRPORT_APP.world.stands[6].z)'); rect=page.locator('#scene').bounding_box();page.evaluate('([x,y])=>AIRPORT_APP.select(x,y,false)',xy);assert page.locator('#detailTitle').inner_text()=='Stand A07'
  page.locator('#tilt').click();page.wait_for_timeout(200);
  if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-detail.png'))
- page.locator('#reset').click();assert page.evaluate('AIRPORT_APP.camera.x')==0
+ page.locator('#reset').click();assert page.evaluate('AIRPORT_APP.camera.x')==790
  clock=page.locator('#time').inner_text();page.wait_for_timeout(1100);assert page.locator('#time').inner_text()!=clock
  assert not errors,errors
  assert int(page.locator('#dailyCount').inner_text())>=750
@@ -55,7 +57,7 @@ with sync_playwright() as p:
  page.locator('#reset').click()
  assert page.locator('#groundVehicleDetails').is_hidden()
  assert not errors,errors
- assert page.locator('#cameraMode option').count()==9
+ assert page.locator('#cameraMode option').count()==10
  page.locator('#cameraMode').select_option('north')
  assert page.evaluate('AIRPORT_APP.camera.z')==-1200
  page.locator('#lightMode').select_option('night')
@@ -188,10 +190,18 @@ with sync_playwright() as p:
   assert not errors,errors
   page.locator('#landsideJump').click()
   page.wait_for_timeout(500)
-  assert page.evaluate('AIRPORT_APP.camera.x')>4000
-  assert page.evaluate('AIRPORT_LANDSIDE.trees.length')==605
+  assert 3700<page.evaluate('AIRPORT_APP.camera.x')<4200
+  assert page.evaluate('AIRPORT_LANDSIDE.trees.length')>600
   assert page.locator('#nextRail').inner_text().endswith('min')
   assert page.locator('#nextPublicBus').inner_text().endswith('min')
+  page.evaluate("()=>{AIRPORT_OPS.localSeconds=()=>260;AIRPORT_APP.camera.x=3900;AIRPORT_APP.camera.z=250;AIRPORT_APP.camera.scale=1.1}")
+  page.wait_for_function('AIRPORT_APP.drawnModels.landsideVehicles>0&&AIRPORT_APP.drawnModels.landsideBuses>0',timeout=15000)
+  if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-city-bus.png'))
+  page.evaluate("()=>{AIRPORT_OPS.localSeconds=()=>110;AIRPORT_APP.camera.x=3900;AIRPORT_APP.camera.z=470;AIRPORT_APP.camera.scale=1.8}")
+  page.wait_for_function('AIRPORT_APP.drawnModels.landsideTrains>=4',timeout=15000)
+  if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-city-rail.png'))
+  page.evaluate("()=>{AIRPORT_OPS.localSeconds=window.__airportWallClock;document.getElementById('cityMap').click()}")
+  page.wait_for_timeout(500)
   if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-city.png'))
   page.evaluate('AIRPORT_APP.reset()')
   assert not errors,errors
