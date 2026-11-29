@@ -59,7 +59,7 @@ function vehicle(ctx,project,camera,v,parked=false){
  }
  if(!camera.gpuModels&&!parked&&v.stage==='Working'&&v.role==='fuel'){const f=O.flights.find(f=>f.id===v.flight);if(f){const a=G.axes(f.stand).at(-6,-2);bar(ctx,project,point(v.x,v.z),a,.45,.2,'#303a3d')}}
  if(!camera.gpuModels&&!parked&&v.stage==='Working'&&v.role==='gpu'){const f=O.flights.find(f=>f.id===v.flight);if(f){const a=G.axes(f.stand).at(-3,10);bar(ctx,project,point(v.x,v.z),a,.25,.1,'#bdad4e')}}
- if(!parked&&v.speed>0&&root.AIRPORT_OBSERVATORY.light.dark>.35){for(const x of [-w*.31,w*.31]){const p=tr(x,l*.47,1.1);ctx.fillStyle='#ffefc3';ctx.beginPath();ctx.arc(...p,Math.max(.7,scale*.21),0,Math.PI*2);ctx.fill()}}
+ if(!camera.gpuModels&&!parked&&v.speed>0&&root.AIRPORT_OBSERVATORY.light.dark>.35){for(const x of [-w*.31,w*.31]){const p=tr(x,l*.47,1.1);ctx.fillStyle='#ffefc3';ctx.beginPath();ctx.arc(...p,Math.max(.7,scale*.21),0,Math.PI*2);ctx.fill()}}
  if(selectedVehicle?.id===v.id){ctx.strokeStyle='#e6c553';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,Math.max(8,l*scale*.72),0,Math.PI*2);ctx.stroke()}
 }
 function drawBelow(ctx,project,camera,w,h,t){refresh(t);if(!visible||camera.gpuModels)return;for(const s of W.stands){if(s.kind!=='contact')continue;const [x,y]=project(s.x,s.z);if(x>-100&&x<w+100&&y>-100&&y<h+100)bridge(ctx,project,camera,s,standMap.get(s.id))}}

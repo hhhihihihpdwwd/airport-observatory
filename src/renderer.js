@@ -69,15 +69,16 @@ void main(){
 const fs=`precision highp float;varying vec3 vColor;varying vec3 vWorld;varying float vModel;varying vec2 vUV;varying vec3 vLocal;uniform vec4 hatchBounds;uniform vec2 hatchY;uniform float cutEnabled;uniform sampler2D livery;uniform float textured;uniform float scale,shadow;uniform float shadowAlpha;uniform float daylight,emissive;float hash(vec2 p){return fract(sin(dot(mod(p,1024.0),vec2(12.9898,78.233)))*4375.8545);}void main(){if(shadow>.5){gl_FragColor=vec4(.10,.14,.12,shadowAlpha);return;}if(cutEnabled>.5&&vModel>.5&&vLocal.x>hatchBounds.x&&vLocal.x<hatchBounds.y&&abs(vLocal.z-hatchBounds.z)<hatchBounds.w&&vLocal.y>hatchY.x&&vLocal.y<hatchY.y)discard;vec2 p=vWorld.xz;float fine=hash(floor(p*1.6))-.5;float coarse=hash(floor(p/7.0))-.5;float grain=(fine*.042+coarse*.034)*smoothstep(.10,.65,scale)*(1.0-vModel);
  vec3 paint=textured>.5?texture2D(livery,vUV).rgb:vec3(1.0);
  if(emissive>.5){gl_FragColor=vec4(vColor,1.0);return;}
+ if(daylight>.999){gl_FragColor=vec4(clamp(vColor*paint*(1.0+grain),0.0,1.0),1.0);return;}
  float ax=abs(p.x),az=abs(p.y),row=abs(az-390.0);
  float edge=(1.0-smoothstep(1790.0,1960.0,ax))*smoothstep(230.0,365.0,ax);
  float dx=abs(mod(p.x+1795.0-48.0+65.0,130.0)-65.0);
  if(p.x>0.0)dx=abs(mod(p.x-365.0-48.0+65.0,130.0)-65.0);
- float spread=exp(-pow(dx/76.0,2.0));
+ float dx2=130.0-dx;float spread=clamp(.79*exp(-(dx*dx)/(70.0*70.0))+.79*exp(-(dx2*dx2)/(70.0*70.0)),0.0,1.0);
  float beam=smoothstep(25.0,72.0,row)*(1.0-smoothstep(135.0,240.0,row));
  float terminal=edge*spread*beam*(1.0-.12*clamp(vWorld.y/25.0,0.0,1.0));
- float remote=smoothstep(2300.0,2440.0,ax)*(1.0-smoothstep(2870.0,3030.0,ax))*exp(-pow((az-145.0)/86.0,2.0))*.78;
- float cargo=smoothstep(2300.0,2440.0,ax)*(1.0-smoothstep(2870.0,3030.0,ax))*exp(-pow((az-790.0)/96.0,2.0))*.82;
+ float remote=smoothstep(2300.0,2440.0,ax)*(1.0-smoothstep(2870.0,3030.0,ax))*exp(-((az-145.0)*(az-145.0))/(86.0*86.0))*.78;
+ float cargo=smoothstep(2300.0,2440.0,ax)*(1.0-smoothstep(2870.0,3030.0,ax))*exp(-((az-790.0)*(az-790.0))/(96.0*96.0))*.82;
  float lit=clamp(terminal+remote+cargo,0.0,1.0);
  vec3 night=vec3(.23,.27,.33)+lit*vec3(.72,.72,.67);
  vec3 illum=mix(night,vec3(1.0),daylight);
