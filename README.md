@@ -45,3 +45,6 @@ Removed wheel chock graphics and chock-specific animation; safety intervals rema
 
 ## Airport City v1.5.0
 Original fictional airfield unchanged. New airport city southeast of the perimeter with procedural fields, 605 trees, roads, terminal loop, rail station, bus terminal, hotel, parking garages, open car parks, rental and logistics buildings. Deterministic road traffic, rail service every ten minutes in each direction and a half-hourly bus, with station dwell. All are simulated, and geometry and materials are procedural, not photographic scans. Airport City button opens the landside district.
+
+## International network v1.6.0
+Balanced fictional carrier/route portfolio by aircraft family. The 401 existing physical rotations retain all gate assignments, arrival/departure slots, service timings and original passenger workloads for safe regression. Airline frequencies are design targets, not a real airline timetable; missing original liveries use the existing neutral fallback. Daily pattern still repeats.

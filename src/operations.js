@@ -156,7 +156,50 @@ function extendStays(flights){
   change(f,p,chosen,true);f.off=chosen;f.takeoff=chosen+p.rwEnd-20;f.exit=chosen+p.time;
  }
 }
-const result=plan(), flights=result.rotations;extendStays(flights);
+// Fictional international timetable, based on plausible airline hub networks.
+// The proven physical slots, airframe dimensions and handling workloads remain intact.
+function internationalize(flights){
+ const specs=[
+ // type, carrier, airline, airport, city, daily rotations
+ ['A320','LH','Lufthansa','FRA','Frankfurt',5],['A320','LH','Lufthansa','MUC','Munich',4],['A320','LH','Lufthansa','HAM','Hamburg',3],['A320','LH','Lufthansa','BER','Berlin',3],
+ ['A320','AF','Air France','CDG','Paris CDG',7],['A320','BA','British Airways','LHR','London Heathrow',8],['A320','SK','SAS','CPH','Copenhagen',5],['A320','SK','SAS','ARN','Stockholm',4],['A320','SK','SAS','OSL','Oslo',3],
+ ['A320','TP','TAP Air Portugal','LIS','Lisbon',4],['A320','TP','TAP Air Portugal','OPO','Porto',2],['A320','A3','Aegean','ATH','Athens',4],['A320','A3','Aegean','SKG','Thessaloniki',2],['A320','AY','Finnair','HEL','Helsinki',4],['A320','EI','Aer Lingus','DUB','Dublin',4],
+ ['A320','U2','easyJet','LGW','London Gatwick',5],['A320','U2','easyJet','MAN','Manchester',3],['A320','U2','easyJet','BRS','Bristol',2],['A320','U2','easyJet','EDI','Edinburgh',2],
+ ['A320','EW','Eurowings','DUS','Düsseldorf',4],['A320','EW','Eurowings','CGN','Cologne',3],['A320','EW','Eurowings','PMI','Palma de Mallorca',4],['A320','EW','Eurowings','AGP','Málaga',2],
+ ['A320','KM','KM Malta','MLA','Malta',2],['A320','IB','Iberia','MAD','Madrid',4],['A320','VY','Vueling','BCN','Barcelona',5],['A320','VY','Vueling','VLC','Valencia',2],['A320','TK','Turkish Airlines','IST','Istanbul',3],['A320','PC','Pegasus','SAW','Istanbul Sabiha Gökçen',3],['A320','W6','Wizz Air','BUD','Budapest',2],['A320','W6','Wizz Air','SOF','Sofia',2],['A320','AZ','ITA Airways','FCO','Rome',3],['A320','LX','SWISS','ZRH','Zurich',3],['A320','OS','Austrian','VIE','Vienna',3],
+ ['A319','LH','Lufthansa','FRA','Frankfurt',3],['A319','LH','Lufthansa','MUC','Munich',3],['A319','BA','British Airways','LHR','London Heathrow',4],['A319','AF','Air France','CDG','Paris CDG',4],['A319','EW','Eurowings','STR','Stuttgart',3],['A319','EW','Eurowings','NCE','Nice',3],['A319','EW','Eurowings','DUS','Düsseldorf',2],['A319','JU','Air Serbia','BEG','Belgrade',3],['A319','U2','easyJet','GVA','Geneva',3],['A319','U2','easyJet','BSL','Basel',3],['A319','U2','easyJet','LYS','Lyon',3],['A319','LH','Lufthansa','BRU','Brussels',2],['A319','LH','Lufthansa','PRG','Prague',2],['A319','SN','Brussels Airlines','BRU','Brussels',4],
+ ['A321','LH','Lufthansa','FRA','Frankfurt',4],['A321','LH','Lufthansa','MUC','Munich',3],['A321','BA','British Airways','LHR','London Heathrow',5],['A321','IB','Iberia','MAD','Madrid',5],['A321','IB','Iberia','MAD','Madrid',2],['A321','TK','Turkish Airlines','IST','Istanbul',5],['A321','DE','Condor','FUE','Fuerteventura',2],['A321','DE','Condor','LPA','Gran Canaria',2],['A321','DE','Condor','PMI','Palma de Mallorca',3],['A321','VY','Vueling','BCN','Barcelona',4],['A321','W6','Wizz Air','BUD','Budapest',3],['A321','W6','Wizz Air','OTP','Bucharest',3],['A321','W6','Wizz Air','TIA','Tirana',2],['A321','U2','easyJet','LGW','London Gatwick',3],['A321','A3','Aegean','ATH','Athens',3],['A321','TP','TAP Air Portugal','LIS','Lisbon',3],['A321','AY','Finnair','HEL','Helsinki',2],
+ ['A220','BT','airBaltic','RIX','Riga',4],['A220','BT','airBaltic','TLL','Tallinn',2],['A220','BT','airBaltic','VNO','Vilnius',2],['A220','LX','SWISS','ZRH','Zurich',5],['A220','LX','SWISS','GVA','Geneva',3],['A220','AF','Air France','CDG','Paris CDG',6],['A220','AZ','ITA Airways','FCO','Rome',4],['A220','AZ','ITA Airways','LIN','Milan Linate',3],['A220','OU','Croatia Airlines','ZAG','Zagreb',3],['A220','OU','Croatia Airlines','SPU','Split',2],['A220','BT','airBaltic','RIX','Riga',2],
+ ['B737','KL','KLM','AMS','Amsterdam',7],['B737','FR','Ryanair','STN','London Stansted',4],['B737','FR','Ryanair','BGY','Bergamo',3],['B737','FR','Ryanair','DUB','Dublin',3],['B737','FR','Ryanair','CRL','Charleroi',2],['B737','FR','Ryanair','ALC','Alicante',2],['B737','X3','TUIfly','TFS','Tenerife',2],['B737','X3','TUIfly','HER','Heraklion',2],['B737','X3','TUIfly','RHO','Rhodes',1],['B737','MS','EgyptAir','CAI','Cairo',2],['B737','AT','Royal Air Maroc','CMN','Casablanca',2],['B737','RO','TAROM','OTP','Bucharest',2],['B737','DY','Norwegian','OSL','Oslo',4],['B737','DY','Norwegian','BGO','Bergen',2],['B737','PC','Pegasus','SAW','Istanbul Sabiha Gökçen',3],['B737','TK','Turkish Airlines','IST','Istanbul',2],['B737','LO','LOT','WAW','Warsaw',2],['B737','HV','Transavia','AMS','Amsterdam',2],['B737','HV','Transavia','RTM','Rotterdam',1],
+ ['E190','KL','KLM','AMS','Amsterdam',5],['E190','LO','LOT','WAW','Warsaw',4],['E190','LO','LOT','KRK','Kraków',2],['E190','EN','Air Dolomiti','FLR','Florence',3],['E190','EN','Air Dolomiti','BLQ','Bologna',3],['E190','WF','Widerøe','BGO','Bergen',2],['E190','BA','British Airways','LCY','London City',3],['E190','AY','Finnair','HEL','Helsinki',2],
+ ['E195','OS','Austrian','VIE','Vienna',5],['E195','EN','Air Dolomiti','VRN','Verona',3],['E195','EN','Air Dolomiti','TRN','Turin',2],['E195','LO','LOT','WAW','Warsaw',2],
+ ['CRJ900','LH','Lufthansa','FRA','Frankfurt',4],['CRJ900','LH','Lufthansa','MUC','Munich',3],['CRJ900','LH','Lufthansa','DRS','Dresden',3],['CRJ900','LH','Lufthansa','LEJ','Leipzig',2],['CRJ900','SK','SAS','CPH','Copenhagen',4],['CRJ900','SK','SAS','GOT','Gothenburg',4],['CRJ900','SK','SAS','AAL','Aalborg',2],['CRJ900','SK','SAS','BLL','Billund',2],
+ ['Q400','LG','Luxair','LUX','Luxembourg',3],['Q400','WF','Widerøe','BGO','Bergen',2],['Q400','WF','Widerøe','TRD','Trondheim',1],
+ ['A330','DL','Delta','ATL','Atlanta',1],['A330','DL','Delta','JFK','New York',1],['A330','DE','Condor','CUN','Cancún',1],['A330','TK','Turkish Airlines','IST','Istanbul',1],
+ ['A350','LH','Lufthansa','JFK','New York',1],['A350','LH','Lufthansa','LAX','Los Angeles',1],['A350','QR','Qatar Airways','DOH','Doha',2],['A350','SQ','Singapore Airlines','SIN','Singapore',1],['A350','CX','Cathay Pacific','HKG','Hong Kong',1],['A350','CA','Air China','PEK','Beijing',1],['A350','DL','Delta','DTW','Detroit',1],['A350','SQ','Singapore Airlines','SIN','Singapore',1],['A350','CI','China Airlines','TPE','Taipei',1],['A350','VN','Vietnam Airlines','HAN','Hanoi',1],
+ ['B787','AA','American Airlines','DFW','Dallas',1],['B787','UA','United Airlines','EWR','Newark',1],['B787','AC','Air Canada','YYZ','Toronto',1],['B787','NH','ANA','HND','Tokyo Haneda',1],['B787','JL','Japan Airlines','NRT','Tokyo Narita',1],['B787','ET','Ethiopian Airlines','ADD','Addis Ababa',1],['B787','EY','Etihad Airways','AUH','Abu Dhabi',2],['B787','UA','United Airlines','IAD','Washington Dulles',1],
+ ['B747','LH','Lufthansa','ORD','Chicago',1],['B747','LH','Lufthansa','EWR','Newark',1],
+ ['B777','EK','Emirates','DXB','Dubai',1],['B777','KE','Korean Air','ICN','Seoul',1],['A380','EK','Emirates','DXB','Dubai',1],
+ ['B777F','D0','DHL Aviation','LEJ','Leipzig',2],['B777F','LH','Lufthansa Cargo','FRA','Frankfurt',1],['B777F','QR','Qatar Cargo','DOH','Doha',1],['B777F','FX','FedEx','MEM','Memphis',1],
+ ['B767F','FX','FedEx','CDG','Paris CDG',2],['B767F','FX','FedEx','EMA','East Midlands',1],['B767F','5X','UPS','CGN','Cologne',2],['B747F','CV','Cargolux','LUX','Luxembourg',1],['B747F','CV','Cargolux','HKG','Hong Kong',1]
+ ];
+ // Interleave each aircraft family by weighted fair allocation; no consecutive blocks of identical routes.
+ const counters=new Map(),routeCounts=new Map(),byType=new Map();
+ for(const f of flights){if(!byType.has(f.type))byType.set(f.type,[]);byType.get(f.type).push(f)}
+ for(const [type,slots] of byType){
+  const pool=specs.filter(r=>r[0]===type).map((r,i)=>({r,i,used:0}));
+  const weight=pool.reduce((a,p)=>a+p.r[5],0);
+  for(let i=0;i<slots.length;i++){
+   const f=slots[i];let best=null;
+   for(const p of pool){const score=(i+1)*p.r[5]/weight-p.used + ((p.i*37+i*13)%17)*.0001;if(!best||score>best.score)best={p,score}}
+   const p=best.p;p.used++;const [,code,airline,iata,city]=p.r;const n=(counters.get(code)||0)+1;counters.set(code,n);
+   Object.assign(f,{code,airline,iata,city,arrival:code+' '+(100+n*2),departure:code+' '+(101+n*2)});
+  }
+ }
+ return flights
+}
+
+const result=plan(), flights=result.rotations;extendStays(flights);internationalize(flights);
 function occurrence(f,t){const day=Math.floor((t-f.approach)/DAY);return day*DAY}
 function state(f,t){let shift=occurrence(f,t),u=t-shift;if(u<f.approach||u>f.exit)return null;let p;
  if(u<f.on)p=f.arrivalPath.at(u-f.approach);else if(u<f.off)p={x:f.stand.x,z:f.stand.z,y:0,heading:f.arrivalPath.parkedHeading,speed:0,state:'At gate'};else p=f.departurePath.at(u-f.off);
