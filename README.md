@@ -39,3 +39,6 @@ Geometry-sampled sidewall cargo hatches, nose-side power plug and under-wing fue
 
 ### v1.3.2 depth correction
 Safety cones, wheel chocks, ground crew and representative passengers now use real depth-tested 3D geometry in WebGL, eliminating the old apron overlay that could draw them over fuselages and wings. The Canvas fallback retains the simplified animation. Positioning of chocks remains representative rather than model-specific tire attachment.
+
+## Visual realism v1.4.0
+Removed wheel chock graphics and chock-specific animation; safety intervals remain. Removed convex screen-space occlusion cutout and per-gate radial glow. WebGL lighting uses neutral world-space roof/apron light zones, physical lamp fixtures, depth-tested taxi/runway lights and geometry-derived navigation lamps (off at parked stands). Refined pavement joints, safety markings and bridge glazing. Lighting remains an analytic approximation, not ray-traced photometry; Canvas uses a simplified night view. Previous ground-service connections and schedules are retained.

@@ -76,9 +76,9 @@ function render(ctx,project,camera,p,tail,light,t,lightsOnly=false){
  if(gear&&scale>.45)for(const q of M.points.filter(q=>q.kind==='gear')){const a=pr(q.p),b=pr([q.p[0],q.p[1],.13]);ctx.strokeStyle='#4b5255';ctx.lineWidth=Math.max(.5,scale*.33);ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();ctx.fillStyle='#252b2d';ctx.beginPath();ctx.ellipse(b[0],b[1],Math.max(.7,q.r*scale*.65),Math.max(.65,q.r*scale),0,0,Math.PI*2);ctx.fill()}
  }
  for(const q of M.points){if(q.kind==='prop'){const center=pr(q.p);ctx.strokeStyle='#49575dbb';ctx.lineWidth=Math.max(.5,scale*.17);for(let i=0;i<4;i++){let a=(p.state==='At gate'?0:t*24)+i*Math.PI/2;const end=pr([q.p[0]+Math.cos(a)*q.r,q.p[1],q.p[2]+Math.sin(a)*q.r]);ctx.beginPath();ctx.moveTo(...center);ctx.lineTo(...end);ctx.stroke()}continue}
-  if(q.kind==='gear')continue;const blink=q.kind==='strobe'?p.speed>0&&t%1.35<.13:q.kind==='beacon'?p.state!=='At gate'&&t%1.1<.18:true;if(!blink)continue;
+  if(q.kind==='gear'||p.state==='At gate'||lightsOnly)continue;const blink=q.kind==='strobe'?p.speed>0&&t%1.35<.13:q.kind==='beacon'?p.state!=='At gate'&&t%1.1<.18:true;if(!blink)continue;
   const [x,y]=pr(q.p),col=q.kind==='red'||q.kind==='beacon'?'#ff5257':q.kind==='green'?'#67ffac':'#f1ffff',r=light.dark>.4?Math.max(1.3,scale*.4):Math.max(.55,scale*.25);
-  ctx.save();if(light.dark>.25){ctx.shadowBlur=6+scale*1.5;ctx.shadowColor=col}ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.restore()
+  ctx.save();if(light.dark>.25){ctx.shadowBlur=Math.min(5,2+scale*.4);ctx.shadowColor=col}ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.restore()
  }
 }
 root.AIRPORT_AIRFRAMES={mesh,render,cache};

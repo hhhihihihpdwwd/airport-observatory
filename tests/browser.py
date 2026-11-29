@@ -174,6 +174,15 @@ with sync_playwright() as p:
   assert page.locator('#flightBoard .board-row').count()==14
   page.evaluate("()=>{AIRPORT_OPS.localSeconds=window.__airportWallClock;AIRPORT_APP.reset()}")
   assert not errors,errors
+  page.locator('#lightMode').select_option('night')
+  page.evaluate("""()=>{const O=AIRPORT_OPS,a=AIRPORT_APP,f=O.flights.find(f=>f.stand.kind==='contact'&&f.type==='A319'&&AIRPORT_AUTHENTIC.status(f.type,f.code).authentic);O.localSeconds=()=>f.on+300;a.selectFlight(f,'arr',true);a.camera.scale=6;a.orbit(.15,.55)}""")
+  page.wait_for_timeout(700)
+  assert page.evaluate("getComputedStyle(document.getElementById('scene')).filter")== 'none'
+  assert page.evaluate("()=>{const f=AIRPORT_FLIGHT_VIEW.selection,p=AIRPORT_OPS.state(f,AIRPORT_OPS.localSeconds());return p.state==='At gate'&&!AIRPORT_GROUND.status(f,AIRPORT_OPS.localSeconds()).chocks}")
+  if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-night-apron.png'))
+  page.evaluate("()=>{AIRPORT_OPS.localSeconds=window.__airportWallClock;AIRPORT_APP.reset()}")
+  page.locator('#lightMode').select_option('day')
+  assert not errors,errors
   print('FlightGear import coverage:',coverage)
  # Explicit fallback renderer smoke test, with a second independent browser page.
  fallback=b.new_page(viewport={'width':1024,'height':768})

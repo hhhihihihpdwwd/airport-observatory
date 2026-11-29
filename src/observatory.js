@@ -5,15 +5,15 @@ let lightMode='auto',ambient=false,cinema=false,currentCamera='overview',nextSho
 function polygon(ctx,pts,c){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fillStyle=c;ctx.fill()}
 function visible(p,w,h,margin=25){return p[0]>-margin&&p[0]<w+margin&&p[1]>-margin&&p[1]<h+margin}
 function lightPoint(ctx,p,color,r,glow){if(glow){ctx.fillStyle=glow;ctx.beginPath();ctx.arc(...p,r*2.7,0,Math.PI*2);ctx.fill()}ctx.fillStyle=color;ctx.beginPath();ctx.arc(...p,r,0,Math.PI*2);ctx.fill()}
-function updateLight(date=new Date(),force=false){let minute=Math.floor(date.getTime()/60000);if(force||minute!==lastMinute){lastMinute=minute;light=V.lighting(lightMode,date);$('lightStatus').textContent=light.label+' · Sun '+light.elevation.toFixed(1)+'°';$('scene').style.filter='brightness('+(1-.71*light.dark)+') saturate('+(1-.27*light.dark)+')';$('lightMode').value=lightMode;}}
+function updateLight(date=new Date(),force=false){let minute=Math.floor(date.getTime()/60000);if(force||minute!==lastMinute){lastMinute=minute;light=V.lighting(lightMode,date);$('lightStatus').textContent=light.label+' · Sun '+light.elevation.toFixed(1)+'°';$('scene').style.filter=api?.rendererMode?.includes('WebGL')?'none':'brightness('+(1-.55*light.dark)+') saturate('+(1-.12*light.dark)+')';$('lightMode').value=lightMode;}}
 function base(ctx,project,camera,w,h,t){
- if(light.daylight>.03){for(const b of W.buildings){const x=b.x,z=b.z,a=b.w/2,d=b.d/2,dx=V.clamp(b.h*light.shadowX,-270,270),dz=V.clamp(b.h*light.shadowZ,-270,270);
+ if(!camera.gpuModels&&light.daylight>.03){for(const b of W.buildings){const x=b.x,z=b.z,a=b.w/2,d=b.d/2,dx=V.clamp(b.h*light.shadowX,-270,270),dz=V.clamp(b.h*light.shadowZ,-270,270);
   // Only draw the extruded down-sun edge, never darken the roof itself.
   const sides=[dx>0?[[x+a,z-d],[x+a,z+d]]:[[x-a,z-d],[x-a,z+d]],dz>0?[[x-a,z+d],[x+a,z+d]]:[[x-a,z-d],[x+a,z-d]]];
   for(const [p,q] of sides){const ps=[project(...p),project(...q),project(q[0]+dx,q[1]+dz),project(p[0]+dx,p[1]+dz)];if(ps.some(v=>visible(v,w,h,200)))polygon(ctx,ps,'rgba(22,29,25,'+(.15*light.daylight)+')');}
  }}
- if(camera.scale>.43){ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 '+Math.max(4,camera.scale*3.1)+'px sans-serif';ctx.fillStyle='#ded9b8';for(const s of W.stands){const p=project(s.x,s.z+(s.z-s.taxiZ>0?1:-1)*36);if(visible(p,w,h))ctx.fillText(s.id,...p)}ctx.restore()}
- if(light.dark<.12)return;
+ if(camera.scale>.43&&!camera.gpuModels){ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 '+Math.max(4,Math.min(16,camera.scale*2.1))+'px sans-serif';ctx.fillStyle='#ded9b8';for(const s of W.stands){const p=project(s.x,s.z+(s.z-s.taxiZ>0?1:-1)*36);if(visible(p,w,h))ctx.fillText(s.id,...p)}ctx.restore()}
+ if(light.dark<.12||camera.gpuModels)return;
  const d=light.dark,r=Math.max(.65,camera.scale*.68);
  ctx.save();ctx.globalAlpha=d;
  for(const rwy of W.runways){for(let x=-1960;x<=1960;x+=60){for(const s of [-1,1]){const p=project(x,rwy.z+s*29);if(visible(p,w,h))lightPoint(ctx,p,'#f8f6df',r,'#e5e9c32b')}}
@@ -21,10 +21,6 @@ function base(ctx,project,camera,w,h,t){
  for(const s of [-1,1])for(let z=-24;z<=24;z+=8){const p=project(s*1975,rwy.z+z);if(visible(p,w,h))lightPoint(ctx,p,s<0?'#68ff97':'#ff585c',r*1.05,'#b3ffc13b')}}
  for(const tx of W.taxiways)for(let i=1;i<tx.points.length;i++){const [x,z]=tx.points[i-1],[a,b]=tx.points[i],len=Math.hypot(a-x,b-z),dx=(a-x)/len,dz=(b-z)/len;
   for(let j=12;j<len;j+=30){const p=project(x+dx*j,z+dz*j);if(visible(p,w,h))lightPoint(ctx,p,'#6bffb0',r*.52,'#63ffad28');for(const s of [-1,1]){const q=project(x+dx*j-dz*tx.width*.48*s,z+dz*j+dx*tx.width*.48*s);if(visible(q,w,h))lightPoint(ctx,q,'#538dff',r*.55,'#397bff28')}}
- }
- for(const s of W.stands){const nose=Math.sign(s.z-s.taxiZ),p=project(s.x,s.z+nose*43);if(!visible(p,w,h,100))continue;
-  const rr=Math.max(9,camera.scale*66);const g=ctx.createRadialGradient(p[0],p[1],0,p[0],p[1],rr);g.addColorStop(0,'rgba(255,235,185,.24)');g.addColorStop(.55,'rgba(255,220,146,.10)');g.addColorStop(1,'rgba(255,220,146,0)');ctx.fillStyle=g;ctx.fillRect(p[0]-rr,p[1]-rr,rr*2,rr*2);
-  if(s.kind==='contact'){const b=project(s.x+20,s.pierZ+s.side*35,12);lightPoint(ctx,b,'#fff5cd',r*1.1,'#ffecb44a')}
  }
  for(const b of W.buildings.filter(b=>b.type==='pier')){for(let x=b.x-b.w/2+12;x<b.x+b.w/2-10;x+=18){for(const s of [-1,1]){const p=project(x,b.z+s*(b.d/2+.4),b.h-5);if(visible(p,w,h))lightPoint(ctx,p,'#f1dba3',Math.max(.55,camera.scale*.8),null)}}}
  ctx.restore();

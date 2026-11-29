@@ -18,7 +18,7 @@ test('bridge connection, boarding, unloading and departure dependencies are cons
    assert.equal(G.boardStatus({kind:'dep',f,shift:0,status:'On time'},p.boardEnd+1),'Gate closed');
   }
   assert.equal(G.bridge(f,f.on),0);assert.equal(G.bridge(f,f.on+106),f.stand.kind==='contact'?1:0);assert.equal(G.bridge(f,f.off),0);
-  assert.equal(G.status(f,f.on+20).chocks,true);assert.equal(G.status(f,f.off-20).chocks,false);
+  assert.equal(G.status(f,f.on+20).chocks,false);assert.equal(G.status(f,f.off-20).chocks,false);
   const tug=p.jobs.find(j=>j.role==='tug');const at=G.vehicleAt(tug,f.off+1,f),plane=f.departurePath.at(1);
   assert.equal(at.stage,'Attached');assert.ok(Math.abs(d(at,plane)-(O.types[f.type][0]/2+3))<1e-6);
   assert.ok(d(G.vehicleAt(tug,tug.end,f),tug.base)<1e-6);

@@ -30,6 +30,14 @@ const models={
  A380:{family:'A380',body:7.14,engines:4,wing:.34,tip:'fence',double:true},
  B777F:{family:'777',body:6.19,engines:2,wing:.36,tip:'raked'},B767F:{family:'767',body:5.03,engines:2,wing:.31,tip:'raked'},B747F:{family:'747',body:6.5,engines:4,wing:.37,tip:'curved',hump:true}
 };
+const navCache=new Map();
+function navPoints(mesh){
+ const parts=mesh.parts||[mesh],key=parts.map(p=>p.key).join('|');if(navCache.has(key))return navCache.get(key);
+ let left=null,right=null,tail=null,top=null,lo=Infinity,hi=-Infinity;
+ for(const part of parts){if(part.gear)continue;const d=part.data,k=part.stride||6;for(let i=0;i<d.length;i+=k){const p=[d[i],d[i+1],d[i+2]];if(!left||p[0]<left[0])left=p;if(!right||p[0]>right[0])right=p;if(!tail||p[2]<tail[2])tail=p;lo=Math.min(lo,p[2]);hi=Math.max(hi,p[2])}}
+ for(const part of parts){if(part.gear)continue;const d=part.data,k=part.stride||6;for(let i=0;i<d.length;i+=k){const p=[d[i],d[i+1],d[i+2]];if(Math.abs(p[0])<.8&&p[2]>lo+(hi-lo)*.36&&p[2]<lo+(hi-lo)*.75&&(!top||p[1]>top[1]))top=p}}
+ const out=[{name:'navRed',p:left},{name:'navGreen',p:right},{name:'navWhite',p:tail},{name:'navBeacon',p:top}].filter(a=>a.p);navCache.set(key,out);return out
+}
 const cameras=[
  {id:'overview',name:'Airport overview',x:0,z:0,scale:0,angle:0},
  {id:'north',name:'North runway · arrivals',x:-1050,z:-1200,scale:.38,angle:.28},
@@ -43,5 +51,5 @@ const cameras=[
 function lighting(mode,date){return mode==='day'?dayOverride:mode==='night'?nightOverride:sun(date)}
 function stats(t){const active=O.active(t),flights=O.flights,elapsed=x=>O.mod(x)<=t;return {arrived:flights.filter(f=>elapsed(f.touchdown)).length,departed:flights.filter(f=>elapsed(f.takeoff)).length,pax:flights.reduce((n,f)=>n+f.pax*2,0),cargo:flights.reduce((n,f)=>n+f.cargo*2,0),airlines:new Set(flights.map(f=>f.airline)).size,destinations:new Set(flights.map(f=>f.iata)).size,parked:active.filter(p=>p.state==='At gate').length}}
 function search(q){q=q.trim().toLowerCase();if(!q)return [];const normalized=q.replace(/\s+/g,'');return O.flights.filter(f=>[f.id,f.arrival,f.departure,f.airline,f.city,f.iata,f.type,f.gate].some(s=>s.toLowerCase().includes(q)||s.toLowerCase().replace(/\s+/g,'').includes(normalized))).slice(0,40)}
-return {sun,lighting,models,cameras,stats,search,clamp};
+return {sun,lighting,models,cameras,stats,search,clamp,navPoints};
 });
