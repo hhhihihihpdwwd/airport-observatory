@@ -73,7 +73,7 @@ function buildPath(s,run,departure){
  function at(t){t=clamp(t,0,time);let i=seg.findIndex(p=>t<p.end);if(i<0)i=seg.length-1;const p=seg[i],q=clamp((t-p.start)/p.t,0,1);let u=q,v=1;
   if(p.profile==='brake'){u=1.65*q-.65*q*q;v=1.65-1.3*q}
   if(p.profile==='accelerate'){u=.45*q+.55*q*q;v=.45+1.1*q}
-  let heading=p.heading;const blend=(a,b,f)=>mod(a+mod(b-a+180,360)*f-180*f,360);
+  let heading=p.heading;const blend=(a,b,f)=>{f=clamp(f,0,1);f=f*f*(3-2*f);return mod(a+(mod(b-a+180,360)-180)*f,360)};
   if(p.state!=='Pushback'){if(i&&q*p.t<3)heading=blend(seg[i-1].heading,p.heading,(q*p.t+3)/6);if(i+1<seg.length&&(1-q)*p.t<3)heading=blend(p.heading,seg[i+1].heading,(3-(1-q)*p.t)/6);}
   return {x:p.a.x+(p.b.x-p.a.x)*u,z:p.a.z+(p.b.z-p.a.z)*u,y:p.a.y+(p.b.y-p.a.y)*u,heading,speed:Math.hypot(p.b.x-p.a.x,p.b.z-p.a.z)/p.t*v*3.6,state:p.state};
  }
