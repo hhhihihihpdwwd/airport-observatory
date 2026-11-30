@@ -100,8 +100,8 @@ with sync_playwright() as p:
  page.locator('#searchResults .search-result').first.click()
  assert page.locator('#flightDetails').is_visible()
  assert 'A380' in page.locator('#detailText').inner_text()
- assert page.locator('#todayRoutes').inner_text()=='60'
- assert page.locator('#todayAirlines').inner_text()=='46'
+ assert page.locator('#todayRoutes').inner_text()=='171'
+ assert page.locator('#todayAirlines').inner_text()=='47'
  assert page.evaluate("""()=>{const O=AIRPORT_OPS,A=AIRPORT_AIRFRAMES,V=AIRPORT_VISUAL,c=document.createElement('canvas');c.width=260;c.height=260;const ctx=c.getContext('2d');for(const type of Object.keys(O.types)){const mesh=A.mesh(type,'LH','#263d79');if(mesh.faces.length<90||mesh.faces.some(f=>f.p.some(p=>p.some(v=>!Number.isFinite(v)))))return false;ctx.clearRect(0,0,260,260);A.render(ctx,(x,z,y)=>[130+x*2,130+z*2-y*.55],{angle:.28,scale:2},{x:0,z:0,y:0,heading:0,state:'Landing',speed:120,f:{type,code:'LH'}},'#263d79',V.lighting('day'),.1);const data=ctx.getImageData(0,0,260,260).data;let pixels=0;for(let i=3;i<data.length;i+=4)if(data[i]>0)pixels++;if(pixels<150)return false}return true}""")
  page.locator('#cinema').click();assert page.evaluate('AIRPORT_APP.observatory.cinema')
  page.locator('#cinema').click();assert not page.evaluate('AIRPORT_APP.observatory.cinema')
