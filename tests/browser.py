@@ -194,6 +194,11 @@ with sync_playwright() as p:
   assert page.evaluate('AIRPORT_LANDSIDE.trees.length')>600
   assert page.locator('#nextRail').inner_text().endswith('min')
   assert page.locator('#nextPublicBus').inner_text().endswith('min')
+  for name,expected in [('Airport Central','Train arrivals / departures'),('Bus terminal','Bus arrivals / departures')]:
+   page.evaluate("""name=>{const b=AIRPORT_LANDSIDE.buildings.find(b=>b.name===name);AIRPORT_APP.select(...AIRPORT_APP.project(b.x,b.z,b.h),false)}""",name)
+   assert page.locator('#detailTitle').inner_text()==name
+   assert expected in page.locator('#detailText').inner_text()
+   assert 'Dep ' in page.locator('#detailText').inner_text()
   page.evaluate("()=>{AIRPORT_OPS.localSeconds=()=>260;AIRPORT_APP.camera.x=3900;AIRPORT_APP.camera.z=250;AIRPORT_APP.camera.scale=1.1}")
   page.wait_for_function('AIRPORT_APP.drawnModels.landsideVehicles>0&&AIRPORT_APP.drawnModels.landsideBuses>0',timeout=15000)
   if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-city-bus.png'))
