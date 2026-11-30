@@ -191,6 +191,8 @@ with sync_playwright() as p:
   page.locator('#landsideJump').click()
   page.wait_for_timeout(500)
   assert 3700<page.evaluate('AIRPORT_APP.camera.x')<4200
+  assert page.evaluate('AIRPORT_LANDSIDE.rail.every(r=>r[1][0]>AIRPORT_LANDSIDE.network.cameraEast+20000)')
+  assert page.evaluate('AIRPORT_LANDSIDE.network.railPortal===3210')
   assert page.evaluate('AIRPORT_LANDSIDE.trees.length')>600
   assert page.locator('#nextRail').inner_text().endswith('min')
   assert page.locator('#nextPublicBus').inner_text().endswith('min')
