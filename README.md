@@ -54,3 +54,6 @@ Added four office buildings including an 86 m office tower, connected surface pa
 
 ### v1.5.3 — Regional connections and natural motion
 Extended regional road and rail corridors 34 km east of the origin, added covered western tunnel portals with hidden underground vehicles, rounded road routes and variable speeds, eased bus and train stopping and departure, overlapping rail services, and eased aircraft/ground vehicle heading transitions. Airfield position/timing schedules and service routes retained; motion is representative, not collision-aware road traffic. Camera limits keep the physical eastern corridor endpoints outside normal views.
+
+### v1.6.0 — Adaptive performance
+Three compact graphics buttons below the camera controls: Ultra (always the initial mode), Balanced and Perf. Switching preserves the camera, simulation clock, routes, schedule and full infrastructure. Balanced and Performance lower only the scene render resolution, shader complexity, shadows and distance-dependent aircraft/ground detail; overlay text stays crisp. Performance uses approximately 65% linear resolution (42% pixel area at DPR 1), with a conservative automatic frame interval. No preference is persisted. Actual speed-up depends on GPU, browser and hardware acceleration. Aircraft remain visible with simplified built-in models at distance.
