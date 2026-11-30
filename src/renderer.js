@@ -63,12 +63,14 @@ function landside(){
  // Dedicated bus bays at the covered bus terminal, with benches and curb.
  rect(3900,290,240,16,.1,'#646e72');for(let x=3790;x<4010;x+=35){line(x,282,x,298,.22,.13,'#e8c96e');box(x+7,279,12,2.1,2.9,'#718f97');box(x+7,279,12.5,2.7,.3,'#b1c2c3',2.9)}
  
- for(const b of L.buildings){rect(b.x,b.z,b.w+10,b.d+10,.08,'#a1a39a');box(b.x,b.z,b.w,b.d,b.h,b.kind==='parking'?'#a1a8a8':b.kind==='hotel'?'#c3b9a6':'#b0babb');
+ for(const b of L.buildings){rect(b.x,b.z,b.w+10,b.d+10,.08,'#a1a39a');box(b.x,b.z,b.w,b.d,b.h,b.kind==='parking'?'#a1a8a8':b.kind==='hotel'?'#c3b9a6':b.kind==='office'?'#a1b7bf':'#b0babb');
   for(let y=3;y<b.h-1;y+=3.5)for(let side of [-1,1]){box(b.x,b.z+side*(b.d/2+.1),b.w-4,.24,1.55,b.kind==='parking'?'#39464c':'#536e7c',y);for(let x=b.x-b.w/2+5;x<b.x+b.w/2;x+=12)box(x,b.z+side*(b.d/2+.25),.65,.32,1.8,'#bcc6c4',y-.1)}
+  if(b.kind==='office'){for(let y=4;y<b.h-1;y+=3.5)for(const side of [-1,1])box(b.x+side*(b.w/2+.1),b.z,.24,b.d-4,1.55,'#536e7c',y);if(b.h>65){box(b.x,b.z,b.w*.75,b.d*.75,3,'#d1d8d6',b.h);box(b.x,b.z,1,1,9,'#bac5c7',b.h+3);glowRect(b.x,b.z,.8,.8,b.h+12,'#dc5551')}}
   if(b.kind==='station'||b.kind==='entrance'||b.kind==='bus'){box(b.x,b.z+b.d/2+3,b.w*.65,5,3.8,'#486674',.1);box(b.x,b.z+b.d/2+3,b.w*.7,6,.45,'#9faeae',4);for(let x=b.x-b.w*.3;x<b.x+b.w*.3;x+=13)box(x,b.z+b.d/2+5.5,.4,.5,4,'#bec9c8');}if(b.kind==='parking'){for(let x=b.x-b.w/2+5;x<b.x+b.w/2-5;x+=3.1){rect(x,b.z-20,.10,5.5,b.h+.03,'#e0e0d9');rect(x,b.z+20,.10,5.5,b.h+.03,'#e0e0d9')}box(b.x+b.w/2-15,b.z,18,22,4,'#a5adac',b.h);for(let j=0;j<20;j++){const x=b.x-b.w/2+10+j*5.2;box(x,b.z-20,1.8,4.2,1.4,['#b1b7bb','#384e5b','#9c524b'][j%3],b.h+.1);box(x,b.z-20,1.6,2.1,.23,'#506c78',b.h+1.5)}}
   else{for(let x=b.x-b.w/2+18;x<b.x+b.w/2-10;x+=25)box(x,b.z,10,7,1.5,'#7c9094',b.h)}
  }
- for(const l of L.lots){rect(l.x,l.z,l.w,l.d,.06,'#565e60');for(let z=l.z-l.d/2+8;z<l.z+l.d/2-8;z+=18)for(let x=l.x-l.w/2+5;x<l.x+l.w/2-5;x+=3.4){rect(x,z,.11,5.5,.09,'#d7d9d3');if(rand()<.68){box(x+1.6,z,1.85,4.4,1.35,['#abb3b4','#4b5c65','#a56459','#d7d9d2'][Math.floor(rand()*4)],.10);box(x+1.6,z-.2,1.65,2.1,.3,'#53666e',1.45)}}}
+ for(const l of L.lots){rect(l.x,l.z,l.w,l.d,.06,'#565e60');for(let z=l.z-l.d/2+8;z<l.z+l.d/2-8;z+=18)for(let x=l.x-l.w/2+5;x<l.x+l.w/2-5;x+=3.4){if(l.aisle&&(Math.abs(z-l.aisle.z)<12||Math.abs(x-l.aisle.left)<12||Math.abs(x-l.aisle.right)<12))continue;rect(x,z,.11,5.5,.09,'#d7d9d3');if(rand()<.68){box(x+1.6,z,1.85,4.4,1.35,['#abb3b4','#4b5c65','#a56459','#d7d9d2'][Math.floor(rand()*4)],.10);box(x+1.6,z-.2,1.65,2.1,.3,'#53666e',1.45)}}}
+ for(const l of L.lots)if(l.aisle){const q=l.aisle;path([[q.left,l.z-l.d/2],[q.left,q.z],[q.right,q.z],[q.right,l.z+l.d/2]],8,.10,'#41494d');}
  // Layered irregular tree crowns rather than rectangular vegetation.
  for(const t of L.trees){box(t.x,t.z,.36,.36,t.h*.55,'#665a45',-1.7);const n=7,base=t.h*.30-1.7,mid=t.h*.60-1.7,top=t.h-1.7,c=[.18+t.c*.075,.32+t.c*.095,.15+t.c*.06];for(let i=0;i<n;i++){const a=i*Math.PI*2/n,b=(i+1)*Math.PI*2/n,A=[t.x+Math.cos(a)*t.r,mid,t.z+Math.sin(a)*t.r],B=[t.x+Math.cos(b)*t.r,mid,t.z+Math.sin(b)*t.r];quad(A,B,[t.x,top,t.z],[t.x,top,t.z],c.map(v=>v*(.85+i*.045)));quad(B,A,[t.x,base,t.z],[t.x,base,t.z],c.map(v=>v*.72))}}
  for(let x=-3100;x<=3100;x+=24)for(const z of [-1470,1470])box(x,z,.15,.15,2.5,'#7a827d');
