@@ -12,6 +12,22 @@ with sync_playwright() as p:
  page.wait_for_function('window.AIRPORT_APP !== undefined',timeout=15000);page.wait_for_timeout(450)
  assert page.locator('#standCount').inner_text()=='120';assert page.locator('#error').is_hidden();assert page.locator('#time').inner_text()!='--:--:--'
  assert page.locator('#cityMap').is_visible()
+ assert page.evaluate('AIRPORT_APP.quality')=='ultra'
+ assert page.locator('#quality-ultra').get_attribute('aria-pressed')=='true'
+ dimensions=page.evaluate("()=>[document.getElementById('scene').width,document.getElementById('overlay').width,AIRPORT_APP.camera.x,AIRPORT_APP.camera.scale,AIRPORT_OPS.flights.length]")
+ for mode,ratio in [('balanced',.85),('performance',.65)]:
+  page.locator('#quality-'+mode).click()
+  assert page.evaluate('AIRPORT_APP.quality')==mode
+  assert page.locator('#quality-'+mode).get_attribute('aria-pressed')=='true'
+  assert page.evaluate('AIRPORT_APP.renderRatio')==ratio
+  new=page.evaluate("()=>[document.getElementById('scene').width,document.getElementById('overlay').width,AIRPORT_APP.camera.x,AIRPORT_APP.camera.scale,AIRPORT_OPS.flights.length]")
+  assert abs(new[0]-dimensions[0]*ratio)<=1
+  assert new[1:]==dimensions[1:]
+  page.wait_for_timeout(200)
+ page.locator('#quality-ultra').click()
+ assert page.evaluate('AIRPORT_APP.quality')=='ultra'
+ assert page.evaluate("document.getElementById('scene').width")==dimensions[0]
+ assert not errors,errors
  assert page.evaluate("""()=>{const a=AIRPORT_APP,c=document.getElementById('scene'),p=a.project(3900,0),q=a.project(-3100,0);return p[0]>0&&p[0]<c.clientWidth&&q[0]>0&&q[0]<c.clientWidth}""")
  if os.environ.get('SCREENSHOT_DIR'): page.screenshot(path=str(Path(os.environ['SCREENSHOT_DIR'])/'airport-overview.png'))
  before=page.evaluate('AIRPORT_APP.camera.scale');page.locator('#plus').click();page.wait_for_timeout(200);assert page.evaluate('AIRPORT_APP.camera.scale')>before
