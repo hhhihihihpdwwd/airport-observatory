@@ -24,7 +24,7 @@ for(const [code,cx,cz,terminal] of [['A',-1080,-390,1],['B',-1080,390,1],['C',10
  for(let side of [-1,1]) for(let i=0;i<12;i++){
   const x=cx-715+i*130, z=cz+side*120;
   const n=(side===-1?i+1:i+13);
-  W.stands.push({id:code+String(n).padStart(2,'0'),terminal,kind:'contact',x,z,heading:side===1?0:180,size:i%6===0?'wide':'medium',pierZ:cz,side,taxiZ:cz+side*285});
+  W.stands.push({id:code+String(n).padStart(2,'0'),terminal,kind:'contact',x,z,heading:side===1?0:180,size:i%6===0?'wide':'medium',bridges:i%6===0?2:1,pierZ:cz,side,taxiZ:cz+side*285});
  }
  W.labels.push({text:'PIER '+code,x:cx,z:cz,level:0.6});
 }
