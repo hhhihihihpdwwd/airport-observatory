@@ -49,6 +49,9 @@ with sync_playwright() as p:
  page.evaluate("()=>{const a=AIRPORT_APP.operations;const p=a.active(a.localSeconds()).find(p=>p.state==='At gate')||a.active(a.localSeconds())[0];if(p)AIRPORT_APP.selectFlight(p.f,'arr',true)}")
  assert page.locator('#flightDetails').is_visible()
  assert page.locator('#followFlight').inner_text()=='Stop following'
+ page.evaluate("window.__followControl=document.getElementById('followFlight')")
+ page.wait_for_timeout(1200)
+ assert page.evaluate("window.__followControl===document.getElementById('followFlight')")
  page.locator('#followFlight').click();assert page.locator('#followFlight').inner_text()=='Follow aircraft'
  page.locator('#reset').click();assert page.locator('#flightDetails').is_hidden()
  assert not errors,errors
