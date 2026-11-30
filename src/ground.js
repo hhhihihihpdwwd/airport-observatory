@@ -50,7 +50,7 @@ function atJob(j,u){if(u<j.start||u>j.end)return null;let p,stage;
  if(u<j.workStart){p=j.inPath.at(u-j.start);stage='En route'}
  else if(u<j.workEnd){p={...j.target,heading:j.inPath.at(j.inPath.time).heading,speed:0};stage='Working'}
  else{p=j.outPath.at(u-j.workEnd);stage='Returning'}
- return {...p,id:j.id,role:j.role,port:j.port,progress:stage==='Working'?clamp((u-j.workStart)/(j.workEnd-j.workStart)):0,action:j.action,gate:j.gate,flight:j.flight,stage};
+ return {...p,id:j.id,role:j.role,port:j.port,progress:stage==='Working'?clamp((u-j.workStart)/(j.workEnd-j.workStart)):0,lift:stage==='Working'?clamp((u-j.workStart)/35)*clamp((j.workEnd-u)/35):0,action:j.action,gate:j.gate,flight:j.flight,stage};
 }
 function timeline(f){
  const a=f.on,b=f.off,wide=O.types[f.type][1]>40,remote=f.stand.kind==='remote',cargo=f.freight;
