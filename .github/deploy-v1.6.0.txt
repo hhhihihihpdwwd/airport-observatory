@@ -1,0 +1,1 @@
+Publish v1.6.0 Adaptive Performance using the existing validation and Pages workflow. Ultra starts by default; no simulation or application changes in this commit.
