@@ -63,3 +63,6 @@ Sixteen wide-body contact gates now have two independently modelled bridges. Rea
 
 ### v1.8.0 — Mobile Observatory
 Automatic compact phone layout at narrow widths or coarse-pointer devices up to 950px. Full map with touch pan/pinch, compact bottom navigation for flights, details and view controls, scrollable panels and safe-area support. Phones start in Performance mode; desktops retain Ultra and the original full sidebar. Shared simulation and flight schedule; no duplicate data or mobile backend.
+
+### v1.9.0 — International network
+171 destinations, 47 operators, 402 rotations. Passenger arrivals and departures are separated by at least 30 minutes per metropolitan destination and 75 minutes per airline and metropolitan destination. All physical slots and ground servicing are unchanged. Cargo retains its previous schedule. Fictional routes and frequencies, not a real airline timetable.
