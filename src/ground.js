@@ -23,7 +23,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const point=(x,z)=>({x,z});
 function line(points,speed){
  let t=0;const segments=[];for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],d=dist(a,b);if(d<.01)continue;const dt=d/speed;segments.push({a,b,start:t,end:t+dt,h:heading(a,b)});t+=dt;}
- function at(u){if(!segments.length)return {...points[0],heading:0,speed:0};u=clamp(u,0,t);const s=segments.find(v=>u<v.end)||segments.at(-1),q=clamp((u-s.start)/(s.end-s.start));return {x:s.a.x+(s.b.x-s.a.x)*q,z:s.a.z+(s.b.z-s.a.z)*q,heading:s.h,speed:speed*3.6}}
+ function at(u){if(!segments.length)return {...points[0],heading:0,speed:0};u=clamp(u,0,t);let i=segments.findIndex(v=>u<v.end);if(i<0)i=segments.length-1;const s=segments[i],q=clamp((u-s.start)/(s.end-s.start));const blend=(a,b,v)=>{v=clamp(v);v=v*v*(3-2*v);return mod(a+(mod(b-a+180,360)-180)*v,360)};let h=s.h;const k=Math.min(1.3,(s.end-s.start)/2);if(i&&u-s.start<k)h=blend(segments[i-1].h,s.h,.5+.5*(u-s.start)/k);if(i+1<segments.length&&s.end-u<k)h=blend(s.h,segments[i+1].h,.5-.5*(s.end-u)/k);return {x:s.a.x+(s.b.x-s.a.x)*q,z:s.a.z+(s.b.z-s.a.z)*q,heading:h,speed:speed*3.6}}
  return {points,time:t,at,segments};
 }
 function axes(s){const nose=Math.sign(s.z-s.taxiZ)||1;return {nose,at:(x,u)=>point(s.x+x,s.z+nose*u)}}
