@@ -48,3 +48,6 @@ Original fictional airfield unchanged. New airport city southeast of the perimet
 
 ### v1.5.1 — integrated Airport City
 Moved city alongside the east airfield perimeter, with a controlled entrance, closer parking and transport facilities, public forecourt, bus bays and station access. Overview includes the city from launch and Reset; map toolbar has City shortcut; labels identify buildings, which can be inspected. Smoothed grass noise and finer concrete joints. Versioned resource URLs prevent stale script/style cache mixing. Original schedule and ground service code unchanged. Train and bus operations remain simulated, not real services.
+
+### v1.5.2 — Living Airport City
+Added four office buildings including an 86 m office tower, connected surface parking aisles and garage, hotel, office, station, rental and logistics access, denser deterministic traffic, trains every five minutes per direction and three bus lines staggered five minutes apart. Clicking either transport terminal opens a live arrival/departure board driven by the same simulated clock and vehicle schedule. Flight and ground-service schedules unchanged. Road traffic is representative, not collision-aware or individual trip routing.
