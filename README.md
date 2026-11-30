@@ -51,3 +51,6 @@ Moved city alongside the east airfield perimeter, with a controlled entrance, cl
 
 ### v1.5.2 — Living Airport City
 Added four office buildings including an 86 m office tower, connected surface parking aisles and garage, hotel, office, station, rental and logistics access, denser deterministic traffic, trains every five minutes per direction and three bus lines staggered five minutes apart. Clicking either transport terminal opens a live arrival/departure board driven by the same simulated clock and vehicle schedule. Flight and ground-service schedules unchanged. Road traffic is representative, not collision-aware or individual trip routing.
+
+### v1.5.3 — Regional connections and natural motion
+Extended regional road and rail corridors 34 km east of the origin, added covered western tunnel portals with hidden underground vehicles, rounded road routes and variable speeds, eased bus and train stopping and departure, overlapping rail services, and eased aircraft/ground vehicle heading transitions. Airfield position/timing schedules and service routes retained; motion is representative, not collision-aware road traffic. Camera limits keep the physical eastern corridor endpoints outside normal views.
