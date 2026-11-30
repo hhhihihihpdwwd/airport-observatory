@@ -156,7 +156,13 @@ function extendStays(flights){
   change(f,p,chosen,true);f.off=chosen;f.takeoff=chosen+p.rwEnd-20;f.exit=chosen+p.time;
  }
 }
+// Additional daytime freighter: precomputed against every original movement and gate stay.
+// A fixed slot avoids the expensive live search on startup, especially on slower laptops.
 const result=plan(), flights=result.rotations;extendStays(flights);
+{
+ const s=W.stands.find(s=>s.id==="L2"),p=paths(s),f={"id":"R1003","arrival":"LH 1806","departure":"LH 1807","airline":"Lufthansa Cargo","code":"LH","iata":"FRA","city":"Frankfurt","type":"B777F","capacity":0,"pax":0,"cargo":76,"gate":"L2","runway":"08R","run":"S","approach":62645,"touchdown":62670,"on":63010,"off":70800,"takeoff":71340,"exit":71360,"freight":true};
+ flights.push({...f,stand:s,arrivalPath:p.arr,departurePath:p.dep});result.planned++;
+}
 function occurrence(f,t){const day=Math.floor((t-f.approach)/DAY);return day*DAY}
 function state(f,t){let shift=occurrence(f,t),u=t-shift;if(u<f.approach||u>f.exit)return null;let p;
  if(u<f.on)p=f.arrivalPath.at(u-f.approach);else if(u<f.off)p={x:f.stand.x,z:f.stand.z,y:0,heading:f.arrivalPath.parkedHeading,speed:0,state:'At gate'};else p=f.departurePath.at(u-f.off);

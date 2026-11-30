@@ -1,7 +1,7 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const W=require('../src/world.js'),O=require('../src/operations.js'),G=require('../src/ground.js');
 const d=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-test('all 401 rotations preserve flight operations and include their assigned servicing',()=>{
- assert.equal(O.flights.length,401);assert.equal(G.plans.size,O.flights.length);
+test('all 402 rotations preserve flight operations and include their assigned servicing',()=>{
+ assert.equal(O.flights.length,402);assert.equal(G.plans.size,O.flights.length);
  for(const f of O.flights){
   const p=G.plans.get(f.id);assert.equal(p.f,f);const roles=new Set(p.jobs.map(j=>j.role));
   for(const role of ['gpu','bags','fuel','tug'])assert.ok(roles.has(role),f.id+' '+role);
@@ -52,3 +52,5 @@ test('service jobs follow continuous paths and return to persistent bays',()=>{
  }
  for(const t of [0,5*3600,17*3600,23*3600,86399]){const a=G.vehicles(t),b=G.vehicles(t+O.DAY);assert.deepEqual(a.map(v=>[v.id,v.x,v.z,v.stage]),b.map(v=>[v.id,v.x,v.z,v.stage]));const p=G.staged(a);assert.ok(p.every(v=>!a.some(x=>x.id===v.id)));assert.equal(p.length+a.length,G.parking.size)}
 });
+
+test('rear catering, distinct main-deck freight, and wide-body dual gate operations',()=>{const wide=O.flights.filter(f=>!f.freight&&O.types[f.type][1]>40),freight=O.flights.filter(f=>f.freight);assert.equal(W.stands.filter(s=>s.bridges===2).length,16);assert.ok(wide.length&&freight.length);let narrowTimes=[],wideTimes=[];for(const f of O.flights){const p=G.plans.get(f.id);if(f.freight){const load=p.jobs.find(j=>j.port==='main'&&j.action==='Cargo loading'),lower=p.jobs.find(j=>j.port==='aft'&&j.action==='Lower deck loading');assert.ok(load&&lower);assert.ok(load.workEnd-load.workStart>=20*60);assert.ok(G.cargoDoor(f,load.workStart+60,'main')>.9);assert.ok(G.cargoDoor(f,lower.workStart+60,'aft')>.9);continue}const cat=p.jobs.find(j=>j.role==='catering');assert.ok(cat);assert.ok((cat.target.z-f.stand.z)*G.axes(f.stand).nose<0);const mid=G.vehicleAt(cat,cat.workStart+60,f);assert.equal(mid.lift,1);(O.types[f.type][1]>40?wideTimes:narrowTimes).push(cat.workEnd-cat.workStart);if(O.types[f.type][1]>40){assert.equal(f.stand.bridges,2);assert.ok(p.jobs.some(j=>j.port==='forward'&&j.action==='Forward hold loading'));assert.ok(p.jobs.some(j=>j.port==='aft'&&j.action==='Baggage loading'))}}assert.ok(Math.min(...wideTimes)>Math.max(...narrowTimes));});

@@ -54,10 +54,11 @@ function profile(type,mesh,L,S){const key=type+'/'+(mesh.parts?'imported':'fallb
  const door=(side,u,y,w,h)=>{let x=surface(mesh,u,y+h*.52,side,r);if(x===null)x=r*.91;return {x:side*x,u,y,w,h,side,radius:r}};
  const cargoWide=type.endsWith('F')?body*.49:body*.37, cargoHeight=type.endsWith('F')?1.7:Math.max(.92,body*.27);
  let span=S; if(!span){let maxX=0;for(const part of pieces(mesh)){const d=part.data,k=part.stride||6;for(let i=0;i<d.length;i+=k)maxX=Math.max(maxX,Math.abs(d[i]))}span=maxX*2||L}
- const result={left:door(-1,mid+length*.31,sill,1.02,1.9),right:door(1,mid+length*.31,sill,1.02,1.9),cargo:cargoProfile(mesh,mid-length*.25,sill,lower,r,cargoWide,cargoHeight),gpu:gpuProfile(mesh,length,r,sill),fuel:fuelProfile(mesh,length,span,r,sill),length};
+ const wide=span>40,main=type.endsWith('F')?door(-1,mid+length*(type==='B767F'?.22:-.32),sill,3.4,2.85):null;
+ const result={left:door(-1,mid+length*.31,sill,1.02,1.9),left2:wide&&!main?door(-1,mid+length*.12,sill,1.06,1.95):null,right:door(1,mid+length*.31,sill,1.02,1.9),catering:door(-1,mid-length*.38,sill,1.02,1.9),cargoMain:main,cargoForward:cargoProfile(mesh,mid+length*.23,sill,lower,r,cargoWide,cargoHeight),cargo:cargoProfile(mesh,mid-length*.25,sill,lower,r,cargoWide,cargoHeight),gpu:gpuProfile(mesh,length,r,sill),fuel:fuelProfile(mesh,length,span,r,sill),length};
  cache.set(key,result);return result
 }
-function bridge(s,p,d,q){const nose=Math.sign(s.z-s.taxiZ)||1,a=point(s.x+nose*13,s.pierZ+s.side*47,5.0),rest=point(s.x+nose*25,s.pierZ+s.side*67,5.0);
+function bridge(s,p,d,q,index=0){const nose=Math.sign(s.z-s.taxiZ)||1,offset=index?37:13,a=point(s.x+nose*offset,s.pierZ+s.side*47,5.0),rest=point(s.x+nose*(offset+12),s.pierZ+s.side*(index?79:67),5.0);
  const door=p&&d?world(p,d.x,d.u,d.y):rest,outer=p&&d?world(p,d.x-1.6,d.u,d.y):rest,center=mix(rest,outer,q);
  // End cabin faces the left fuselage door; the padded front is 1.6 m from its centre.
  const heading=nose>0?270:90,elbow=mix(a,center,.60);elbow.x+=nose*5*q;elbow.y=mix(a,center,.60).y;

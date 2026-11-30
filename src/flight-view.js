@@ -31,15 +31,20 @@ function pick(x,y,project,camera,t){let best=null,dist=Infinity;for(const p of O
 function setSelected(f,mode,t,focus){selection=f;follow=!!focus;detailTick=-1;boardTick=-1;updateDetails(t,mode);return selectedPosition(t)}
 function clear(){selection=null;follow=false;detailTick=-1;boardTick=-1;$('flightDetails').hidden=true;$('flightDetails').replaceChildren()}
 let selectedKind='arr';
-function updateDetails(t,mode){if(!selection)return;const focusFollow=document.activeElement?.id==='followFlight';if(mode)selectedKind=mode;const p=selectedPosition(t),f=selection,u=p?t-p.shift:t;
+function updateDetails(t,mode){if(!selection)return;if(mode)selectedKind=mode;const p=selectedPosition(t),f=selection,u=p?t-p.shift:t;
  let direction=p?(p.flight===f.departure?'dep':'arr'):selectedKind;
  const from=direction==='arr'?f.iata:'NHA',to=direction==='arr'?'NHA':f.iata,fromCity=direction==='arr'?f.city:'Nordhaven',toCity=direction==='arr'?'Nordhaven':f.city;
  $('detailTitle').textContent=direction==='arr'?f.arrival:f.departure;
  $('detailText').textContent=f.airline+' · '+f.type+' · Simulated flight';
  const data=[['Ground speed',p?Math.round(p.speed)+' km/h':'—'],['Altitude AGL',p?Math.round(p.y)+' m':'—'],['Heading',p?Math.round(p.heading)+'°':'—'],['Gate',f.gate],['Passengers',f.freight?'Cargo only':f.pax+' / '+f.capacity],['Cargo',f.cargo+' t'],['Runway',f.runway],['Aircraft ID',f.id],['Model family',root.AIRPORT_VISUAL.models[f.type].family],['3D model',root.AIRPORT_AUTHENTIC?.status(f.type,f.code).variant||f.type],['Livery',(()=>{const a=root.AIRPORT_AUTHENTIC?.status(f.type,f.code);return a?.loaded?(a.authentic?'Imported airline texture':'Default / unpainted'):(a?.error?'Built-in fallback':'Loading / built-in')})()],['Gate arrival',O.hhmm(f.on)],['Gate departure',O.hhmm(f.off)]];
- const el=$('flightDetails');el.hidden=false;el.innerHTML='<div class="flight-route"><div>'+from+'<small>'+fromCity+'</small></div><i>→</i><div>'+to+'<small>'+toCity+'</small></div></div><div class="flight-state">'+(p?p.state:'Scheduled · not currently on map')+'</div><div class="flight-grid">'+data.map(([k,v])=>'<div><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+root.AIRPORT_GROUND_VIEW.taskHtml(f,t)+'<button id="followFlight" '+(!p?'disabled':'')+'>'+(follow?'Stop following':'Follow aircraft')+'</button>';
- if(focusFollow)$('followFlight').focus({preventScroll:true});
- $('followFlight').onclick=()=>{follow=!follow;detailTick=-1;if(follow&&p)root.AIRPORT_APP.focusAircraft(p);updateDetails(t)};
+ const el=$('flightDetails');el.hidden=false;
+ let content=$('flightDetailContent'),button=$('followFlight');
+ if(!content||!button){el.replaceChildren();content=document.createElement('div');content.id='flightDetailContent';button=document.createElement('button');button.id='followFlight';el.append(content,button)}
+ const markup='<div class="flight-route"><div>'+from+'<small>'+fromCity+'</small></div><i>→</i><div>'+to+'<small>'+toCity+'</small></div></div><div class="flight-state">'+(p?p.state:'Scheduled · not currently on map')+'</div><div class="flight-grid">'+data.map(([k,v])=>'<div><span>'+k+'</span><b>'+v+'</b></div>').join('')+'</div>'+root.AIRPORT_GROUND_VIEW.taskHtml(f,t);
+ if(content.innerHTML!==markup)content.innerHTML=markup;
+ button.disabled=!p;const caption=follow?'Stop following':'Follow aircraft';if(button.textContent!==caption)button.textContent=caption;
+ button.onclick=()=>{follow=!follow;detailTick=-1;if(follow&&p)root.AIRPORT_APP.focusAircraft(p);updateDetails(t)};
+
 }
 function taxiPosition(p){let best=null;for(const tx of root.AIRPORT_WORLD.taxiways)for(let i=1;i<tx.points.length;i++){const [x,z]=tx.points[i-1],[u,v]=tx.points[i],dx=u-x,dz=v-z,l=dx*dx+dz*dz;if(l<.01)continue;const q=Math.max(0,Math.min(1,((p.x-x)*dx+(p.z-z)*dz)/l)),dist=Math.hypot(p.x-x-q*dx,p.z-z-q*dz);if(!best||dist<best.dist)best={id:tx.id,dist,width:tx.width}}return best&&best.dist<=best.width/2+8?'TWY '+best.id:'Apron'}
 function onGround(t){return O.active(t).filter(p=>p.state==='At gate'||(p.y<1&&p.speed>=0&&!['Approach','Airborne'].includes(p.state))).map(p=>({f:p.f,flight:p.flight,mode:p.flight===p.f.departure?'dep':'arr',position:p.state==='At gate'?p.f.gate:p.state==='Pushback'?p.f.gate+' · push':p.state==='Landing'||p.state==='Take-off'||p.state==='Entering runway'?'RWY '+p.f.runway:taxiPosition(p),status:p.state==='At gate'?(root.AIRPORT_GROUND.status(p.f,t)?.phase||p.state):p.state,parked:p.state==='At gate'})).sort((a,b)=>Number(b.parked)-Number(a.parked)||a.f.gate.localeCompare(b.f.gate))}
