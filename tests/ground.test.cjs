@@ -1,7 +1,7 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');const W=require('../src/world.js'),O=require('../src/operations.js'),G=require('../src/ground.js');
 const d=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-test('all 401 rotations preserve flight operations and include their assigned servicing',()=>{
- assert.equal(O.flights.length,401);assert.equal(G.plans.size,O.flights.length);
+test('all 402 rotations preserve flight operations and include their assigned servicing',()=>{
+ assert.equal(O.flights.length,402);assert.equal(G.plans.size,O.flights.length);
  for(const f of O.flights){
   const p=G.plans.get(f.id);assert.equal(p.f,f);const roles=new Set(p.jobs.map(j=>j.role));
   for(const role of ['gpu','bags','fuel','tug'])assert.ok(roles.has(role),f.id+' '+role);
