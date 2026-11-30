@@ -3,11 +3,12 @@
 'use strict';
 const DAY=86400,mod=(n,m)=>((n%m)+m)%m;
 const district={x:3900,z:0,w:1500,d:1800};
+const network={east:34000,cameraEast:6100,roadPortal:3210,railPortal:3210,roadZ:0,railZ:531};
 const roads=[
- {id:'airport avenue',points:[[3140,0],[3370,0],[4440,0],[5200,0],[5580,0]],width:22},
+ {id:'airport avenue',points:[[3100,0],[3370,0],[4440,0],[5200,0],[5580,0],[network.east,0]],width:22},
  {id:'terminal loop',points:[[3370,0],[3370,-310],[4440,-310],[4440,0],[4440,300],[3370,300],[3370,0]],width:17},
  {id:'hotel road',points:[[4440,-310],[4770,-310],[4770,-640],[3370,-640],[3370,-310]],width:13},
- {id:'access highway',points:[[5580,-1300],[5580,0],[5580,600],[5580,980],[5580,1460],[3300,1460]],width:26},
+ {id:'access highway',points:[[network.east,-1300],[5850,-1300],[5580,-1030],[5580,0],[5580,600],[5580,980],[5580,1460],[3370,1460],[3370,980]],width:26},
  {id:'logistics road',points:[[4440,300],[4770,300],[4770,0]],width:15},
  {id:'station forecourt',points:[[3370,300],[3370,410],[4440,410],[4440,300]],width:12}
 ];
@@ -20,7 +21,7 @@ const buildings=[
  ['Car rental',4600,158,190,100,12,'rental'],['Logistics centre',4550,820,245,180,22,'logistics'],
  ['Utilities',3450,820,135,90,9,'utility'],['West entrance / terminal shuttle',-3235,0,125,100,14,'entrance']
 ].map(([name,x,z,w,d,h,kind])=>({name,x,z,w,d,h,kind}));
-const rail=[[[3140,525],[5500,525]],[[3140,537],[5500,537]]];
+const rail=[[[3100,525],[network.east,525]],[[3100,537],[network.east,537]]];
 const station={x:3900,z:531,w:200,d:8};
 const lots=[{x:3580,z:160,w:270,d:134},{x:4210,z:157,w:225,d:130},{x:3900,z:720,w:265,d:140},{x:4600,z:675,w:245,d:106}];
 const accessRoutes=[
@@ -45,23 +46,39 @@ const trees=[];for(const [x,z,w,d,n] of [[-4200,0,1100,2550,190],[3900,-1080,110
 for(const z of [-280,45,375])for(let x=3430;x<4410;x+=36)if(Math.abs(x-3900)>140)trees.push({x,z,h:7+rand()*3,r:2.7+rand(),c:rand()});
 function pointSegment(x,z,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],q=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-q*dx,z-a[1]-q*dz)}
 for(let i=trees.length-1;i>=0;i--){const t=trees[i];if(roads.some(r=>r.points.slice(1).some((b,j)=>pointSegment(t.x,t.z,r.points[j],b)<r.width/2+t.r+1))||buildings.some(b=>Math.abs(t.x-b.x)<b.w/2+t.r&&Math.abs(t.z-b.z)<b.d/2+t.r)||lots.some(b=>Math.abs(t.x-b.x)<b.w/2+t.r&&Math.abs(t.z-b.z)<b.d/2+t.r)||rail.some(r=>pointSegment(t.x,t.z,r[0],r[1])<t.r+4))trees.splice(i,1)}
-function path(points){let segments=[],len=0;for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);segments.push({a,b,d,start:len});len+=d}return {segments,len}}
-function at(p,d,offset=0){d=Math.max(0,Math.min(p.len,d));const s=p.segments.find(s=>d<=s.start+s.d)||p.segments.at(-1),q=(d-s.start)/s.d,dx=(s.b[0]-s.a[0])/s.d,dz=(s.b[1]-s.a[1])/s.d;return {x:s.a[0]+dx*s.d*q-dz*offset,z:s.a[1]+dz*s.d*q+dx*offset,heading:Math.atan2(dx,-dz)*180/Math.PI}}
+// Round the centreline at intersections; start a closed loop on a straight segment.
+function path(input){let points=input.filter((p,i)=>!i||Math.hypot(p[0]-input[i-1][0],p[1]-input[i-1][1])>.001);
+ const closed=points.length>2&&Math.hypot(points[0][0]-points.at(-1)[0],points[0][1]-points.at(-1)[1])<.001;
+ if(closed){const a=points[0],b=points[1],mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];points=[mid,...points.slice(1),mid]}
+ const out=[points[0]];for(let i=1;i<points.length-1;i++){const a=points[i-1],b=points[i],c=points[i+1],d=Math.hypot(b[0]-a[0],b[1]-a[1]),e=Math.hypot(c[0]-b[0],c[1]-b[1]),ux=(b[0]-a[0])/d,uz=(b[1]-a[1])/d,vx=(c[0]-b[0])/e,vz=(c[1]-b[1])/e;
+ if(ux*vx+uz*vz>.999||ux*vx+uz*vz<-.97){out.push(b);continue}const r=Math.min(8,d*.28,e*.28),p=[b[0]-r*ux,b[1]-r*uz],q=[b[0]+r*vx,b[1]+r*vz];out.push(p);for(let j=1;j<=6;j++){const t=j/6,k=1-t;out.push([k*k*p[0]+2*k*t*b[0]+t*t*q[0],k*k*p[1]+2*k*t*b[1]+t*t*q[1]])}}
+ out.push(points.at(-1));let segments=[],len=0;for(let i=1;i<out.length;i++){const a=out[i-1],b=out[i],d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<.001)continue;segments.push({a,b,d,start:len});len+=d}return {segments,len,closed}}
+const smooth=q=>{q=Math.max(0,Math.min(1,q));return q*q*(3-2*q)};
+// Integral of a trapezoidal speed profile, accelerating/braking over 20% of a trip.
+function travel(q,startStop=true,endStop=true){q=Math.max(0,Math.min(1,q));const a=startStop?.2:0,b=endStop?.2:0,k=1/(1-(a+b)/2);if(a&&q<a)return k*q*q/(2*a);if(b&&q>1-b)return 1-k*(1-q)*(1-q)/(2*b);return k*(q-a/2)}
+function phaseAt(t,p,speed,seed){const laps=Math.max(1,Math.round(DAY*speed/p.len)),period=DAY/laps,q=mod(t+seed,period)/period;return p.len*(q+.055*Math.sin(q*2*Math.PI)/(2*Math.PI)+.035*Math.sin(q*4*Math.PI)/(4*Math.PI))}
+function at(p,d,offset=0){d=Math.max(0,Math.min(p.len,d));let lo=0,hi=p.segments.length-1;while(lo<hi){const m=(lo+hi)>>1;if(d<=p.segments[m].start+p.segments[m].d)hi=m;else lo=m+1}const s=p.segments[lo],q=(d-s.start)/s.d,dx=(s.b[0]-s.a[0])/s.d,dz=(s.b[1]-s.a[1])/s.d;return {x:s.a[0]+dx*s.d*q-dz*offset,z:s.a[1]+dz*s.d*q+dx*offset,heading:Math.atan2(dx,-dz)*180/Math.PI}}
 const avenue=path([[3370,0],[4440,0],[4440,-310],[3370,-310],[3370,0]]),loop=path([[3370,0],[3370,300],[4440,300],[4440,0],[3370,0]]),highway=path([[4440,-310],[4770,-310],[4770,-640],[3370,-640],[3370,-310],[4440,-310]]);
 const extraTraffic=accessRoutes.filter(r=>!['office boulevard','bus bay access'].includes(r.id)).map(r=>({name:r.id,p:path(r.points),count:r.id==='south arterial'?10:r.id==='office / hotel loop'?5:3}));
 for(const [id,x,z] of [['HQ',3545,-555],['Airline offices',3770,-753],['Tower',4140,-753],['Business Centre',4235,-556],['Administration',3900,-556]])extraTraffic.push({name:id,p:path([[3370,-640],[x,-640],[x,z],[x,-640],[4770,-640],[4770,-310],[3370,-310],[3370,-640]]),count:2});
 extraTraffic.push({name:'regional access',p:path([[4440,0],[5580,0],[5580,600],[5580,980],[3370,980],[3370,600],[5580,600],[5580,0],[4440,0]]),count:6});
-const busLines=[{line:'B1',destination:'Nordhaven Central',bay:'1',x:3990,offset:0,color:'#447f9a'},{line:'B2',destination:'Airport Business Park',bay:'2',x:3900,offset:300,color:'#b27d45'},{line:'B3',destination:'West District',bay:'3',x:3810,offset:600,color:'#58917b'}].map(b=>({...b,inbound:path([[5580,0],[4440,0],[4440,300],[4060,300],[4060,290],[b.x,290]]),outbound:path([[b.x,290],[3740,290],[3740,300],[3370,300],[3370,0],[4440,0],[5580,0]])}));
+const busLines=[{line:'B1',destination:'Nordhaven Central',bay:'1',x:3990,offset:0,color:'#447f9a'},{line:'B2',destination:'Airport Business Park',bay:'2',x:3900,offset:300,color:'#b27d45'},{line:'B3',destination:'West District',bay:'3',x:3810,offset:600,color:'#58917b'}].map(b=>({...b,inbound:path([[8200,0],[5580,0],[4440,0],[4440,300],[4060,300],[4060,290],[b.x,290]]),outbound:path([[b.x,290],[3740,290],[3740,300],[3370,300],[3370,0],[4440,0],[5580,0],[8200,0]])}));
 const railLines=[{line:'R1',destination:'Nordhaven Central',platform:'1',offset:0},{line:'R2',destination:'West Regional',platform:'2',offset:150}];
+const regionalRoad=path([[3100,0],[network.east,0]]);
 const palette=['#d8dcdd','#283c4c','#68747b','#a84137','#d3c4a4','#4c655b'];
 function traffic(t,peak,objects){
  const count=peak?15:7;
- for(const [idx,p] of [avenue,loop,highway].entries())for(let lane=0;lane<2;lane++)for(let i=0;i<count;i++){const speed=idx===2?11:idx===0?10:8,phase=mod(t*speed+i*p.len/count+idx*99,p.len),pos=at(p,lane?p.len-phase:phase,lane?3.2:-3.2);if(lane)pos.heading+=180;objects.push({...pos,id:'car-'+idx+'-'+lane+'-'+i,kind:i%9===0?'van':'car',color:palette[i%palette.length]})}
- for(const [idx,r] of extraTraffic.entries()){const n=peak?r.count:Math.max(1,Math.floor(r.count/2));for(let i=0;i<n;i++){const phase=mod(t*(r.name.includes('parking')?5:7)+i*r.p.len/n+idx*137,r.p.len);objects.push({...at(r.p,phase,1.8),id:'access-'+idx+'-'+i,kind:i%8===0?'van':'car',color:palette[(i+idx)%palette.length]})}}
+ for(const [idx,p] of [avenue,loop,highway].entries())for(let lane=0;lane<2;lane++)for(let i=0;i<count;i++){const speed=idx===2?11:idx===0?10:8,phase=phaseAt(t,p,speed,i*p.len/count/speed+idx*99),pos=at(p,lane?p.len-phase:phase,lane?3.2:-3.2);if(lane)pos.heading+=180;objects.push({...pos,id:'car-'+idx+'-'+lane+'-'+i,kind:i%9===0?'van':'car',color:palette[i%palette.length]})}
+ for(const [idx,r] of extraTraffic.entries()){const n=peak?r.count:Math.max(1,Math.floor(r.count/2));for(let i=0;i<n;i++){const speed=r.name.includes('parking')?4.5:6.5,phase=phaseAt(t,r.p,speed,i*r.p.len/n/speed+idx*137);objects.push({...at(r.p,phase,1.8),id:'access-'+idx+'-'+i,kind:i%8===0?'van':'car',color:palette[(i+idx)%palette.length]})}}
+ for(let lane=0;lane<2;lane++)for(let i=0;i<24;i++){const phase=phaseAt(t,regionalRoad,19,i*regionalRoad.len/24/19+lane*37),p=at(regionalRoad,lane?regionalRoad.len-phase:phase,lane?4:-4);if(lane)p.heading+=180;objects.push({...p,id:'regional-'+lane+'-'+i,kind:i%7===0?'van':'car',color:palette[(i+lane)%palette.length],hidden:p.x<network.roadPortal})}
 }
 function active(t){t=mod(t,DAY);const h=t/3600,peak=h>=6&&h<23,objects=[];traffic(t,peak,objects);
- for(const b of busLines){const q=mod(t+b.offset,900);if(q<600){const stopped=q>=240&&q<330;const p=q<240?at(b.inbound,b.inbound.len*q/240):stopped?{x:b.x,z:290,heading:270}:at(b.outbound,b.outbound.len*(q-330)/270);objects.push({...p,id:'bus-'+b.line,kind:'bus',color:b.color,stopped,line:b.line})}}
- for(let dir=0;dir<2;dir++){const q=mod(t+railLines[dir].offset,300),start=dir?5430:3210,end=dir?3140:5500,stop=dir?3860:3940;let x=q<100?start+(stop-start)*q/100:q<145?stop:stop+(end-stop)*Math.min(1,(q-145)/155);for(let i=0;i<4;i++)objects.push({id:'train-'+dir+'-'+i,kind:'train',x:x+(dir?1:-1)*i*23,z:525+dir*12,heading:dir?270:90,color:dir?'#c5dbe5':'#e6e9e4',stopped:q>=100&&q<145})}
+ for(const b of busLines){const q=mod(t+b.offset,900);if(q<600){const stopped=q>=240&&q<330;const p=q<240?at(b.inbound,b.inbound.len*travel(q/240,false,true)):stopped?{x:b.x,z:290,heading:270}:at(b.outbound,b.outbound.len*travel((q-330)/270,true,false));objects.push({...p,id:'bus-'+b.line,kind:'bus',color:b.color,stopped,line:b.line})}}
+ // Multiple overlapping services: trains emerge from the western tunnel and continue east.
+ for(let dir=0;dir<2;dir++){const interval=300,stop=dir?3860:3940,west=3100,east=12500,arrDuration=dir?300:100,depDuration=dir?100:300,cycle=Math.floor((t+railLines[dir].offset-100)/interval);
+ for(let k=cycle-1;k<=cycle+2;k++){const a=k*interval+100-railLines[dir].offset,dt=t-a;if(dt< -arrDuration||dt>=45+depDuration)continue;
+ const x=dt<0?(dir?east:west)+(stop-(dir?east:west))*travel((dt+arrDuration)/arrDuration,false,true):dt<45?stop:stop+((dir?west:east)-stop)*travel((dt-45)/depDuration,true,false);
+ for(let i=0;i<4;i++){const px=x+(dir?1:-1)*i*23;objects.push({id:'train-'+dir+'-'+mod(k,288)+'-'+i,kind:'train',x:px,z:525+dir*12,heading:dir?270:90,color:dir?'#c5dbe5':'#e6e9e4',stopped:dt>=0&&dt<45,hidden:px<network.railPortal})}}}
  return objects;
 }
 function timetable(kind,t,limit=5){const isRail=kind==='station',lines=isRail?railLines:busLines,interval=isRail?300:900,arrival=isRail?100:240,dwell=isRail?45:90,events=[];
@@ -69,5 +86,5 @@ function timetable(kind,t,limit=5){const isRail=kind==='station',lines=isRail?ra
  return events.sort((a,b)=>a.arrivalIn-b.arrivalIn).slice(0,limit);
 }
 function status(t){const a=active(t),r=timetable('station',t),b=timetable('bus',t);return {cars:a.filter(x=>x.kind==='car'||x.kind==='van').length,trains:a.filter(x=>x.kind==='train').length/4,buses:a.filter(x=>x.kind==='bus').length,nextTrain:Math.max(0,r[0].arrivalIn),nextBus:Math.max(0,b[0].arrivalIn)}}
-return {district,roads,buildings,rail,station,lots,fields,plazas,trees,active,status,timetable,mod};
+return {district,network,roads,buildings,rail,station,lots,fields,plazas,trees,active,status,timetable,mod,travel};
 });
