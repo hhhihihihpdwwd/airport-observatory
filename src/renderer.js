@@ -101,7 +101,7 @@ function transportMesh(kind,col,variant=''){
  }else if(kind==='bus'){
   box(0,0,w,l-.15,h-.50,col,.37);box(0,0,w-.14,l-.4,.18,'#cad3d3',h-.12);for(const s of [-1,1]){for(let u=-l*.37;u<l*.41;u+=1.38)box(s*w*.502,u,.04,1.15,.88,glass,1.67);for(const u of [l*.32,-l*.18]){box(s*w*.508,u,.04,1.15,1.86,'#78929b',.72);box(s*w*.514,u,.03,.87,1.00,glass,1.54);box(s*w*.518,u,.03,.04,1.78,metal,.74)}for(const u of [-l*.32,l*.32])wheel(s*w*.45,u,.47,.29)}box(0,l*.499,w*.86,.05,1.04,glass,1.57);box(0,-l*.499,w*.70,.05,.80,glass,1.82);box(0,l*.502,w*.70,.03,.26,'#2d4149',2.76);box(0,-.8,w*.60,1.6,.18,'#a1adb0',h+.07);
  }else{
-  const roof=kind==='van'?h-.18:h-.18,bodyH=kind==='van'?h-.44:.60;
+  const roof=h-.18,bodyH=kind==='van'?1.05:.60;
   box(0,0,w,l-.12,bodyH,col,.30);box(0,kind==='van'?-.27:-.12,w*.84,kind==='van'?l*.72:l*.49,roof-bodyH-.28,col,bodyH+.28);
   const winY=kind==='van'?h-.82:.93,winH=kind==='van'?.61:.33;for(const s of [-1,1]){box(s*w*.425,l*.075,.04,l*(kind==='van'?.20:.42),winH,glass,winY);box(s*w*.46,l*.17,.14,.24,.14,'#45545a',winY+.10);for(const u of [-l*.30,l*.30])wheel(s*w*.45,u,kind==='van'?.35:.31,.22)}
   box(0,l*(kind==='van'?.34:.24),w*.76,.055,winH,glass,winY);box(0,-l*.27,w*.70,.045,winH,glass,winY);
