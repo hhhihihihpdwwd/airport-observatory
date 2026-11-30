@@ -35,6 +35,7 @@ function location(s,type,role,port){const a=axes(s),[len,span]=O.types[type],l=l
  water:[14,-l*.82,42,76],lav:[-12,-l*.82,-60,38],
  stairs:[9,l*.64,52,77],loader:[15,-l*.50,48,57],
  tug:[0,l+3,-26,77],bus:[22,l*.65,57,72],follow:[-30,39,-48,62]};
+ if(role==='bags'&&type.endsWith('F'))specs.bags=[27,-l*.50-12,60,45];
  if(role==='loader'&&port==='main')specs.loader=[-16,(type==='B767F'?.44:-.64)*l,-48,57];
  if(role==='belt'&&port==='forward')specs.belt=[13,l*.46,48,57];
  if(role==='catering'&&port==='front')specs.catering=[-12,l*.40,-40,77];
