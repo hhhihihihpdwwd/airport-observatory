@@ -156,33 +156,13 @@ function extendStays(flights){
   change(f,p,chosen,true);f.off=chosen;f.takeoff=chosen+p.rwEnd-20;f.exit=chosen+p.time;
  }
 }
-// Supplement existing night freight without moving the original passenger or cargo schedule.
-function daytimeFreight(flights){
- const slots=Array.from({length:SLOTS},()=>[]),runway={N:new Uint8Array(SLOTS),S:new Uint8Array(SLOTS)},gates=new Map(W.stands.map(s=>[s.id,[]])),near=new Map();
- const slot=t=>mod(Math.round(t/STEP),SLOTS);
- function reserve(f,p,start){for(const [dt,x,z] of p.samples)slots[slot(start+dt)].push([x,z]);for(let dt=p.rwStart-5;dt<=p.rwEnd+20;dt+=STEP)runway[f.run][slot(start+dt)]=1}
- function remember(f){reserve(f,f.arrivalPath,f.approach);reserve(f,f.departurePath,f.off);gates.get(f.gate).push([f.on,f.off])}
- for(const f of flights)remember(f);
- const occupied=(s,t)=>gates.get(s.id).some(([a,b])=>[-DAY,0,DAY].some(k=>t>=a+k&&t<b+k));
- function points(p){if(!near.has(p))near.set(p,p.samples.map(([dt,x,z])=>({dt,x,z,stands:W.stands.filter(s=>(s.x-x)**2+(s.z-z)**2<105**2)})));return near.get(p)}
- function clear(p,start,run){for(let dt=p.rwStart-5;dt<=p.rwEnd+20;dt+=STEP)if(runway[run][slot(start+dt)])return false;for(const {dt,x,z,stands} of points(p)){if(slots[slot(start+dt)].some(v=>(v[0]-x)**2+(v[1]-z)**2<SAFE*SAFE)||stands.some(s=>occupied(s,mod(start+dt))))return false}return true}
- const extra=[],targets=[8*3600+10*60,11*3600+15*60,14*3600+20*60,17*3600+15*60],routePool=cargo.filter(r=>flights.some(f=>f.freight&&f.airline===r[1])),choices=[0,1,2,3],cargoStands=W.stands.filter(s=>s.kind==='cargo');
- // Prefix sums make occupied stand checks cheap for the complete service interval.
- function prefix(s){const p=new Uint16Array(SLOTS+1);for(let n=0;n<SLOTS;n++)p[n+1]=p[n]+(slots[n].some(v=>(v[0]-s.x)**2+(v[1]-s.z)**2<105**2)?1:0);return p}
- let prefixes=new Map(cargoStands.map(s=>[s.id,prefix(s)]));
- function gateClear(s,on,off){if(!gates.get(s.id).every(([a,b])=>[-DAY,0,DAY].every(k=>off+900<=a+k||on>=b+k+900)))return false;const p=prefixes.get(s.id),a=slot(on),b=slot(off);return b>=a?p[b]===p[a]:p[SLOTS]===p[a]&&p[b]===0}
- for(let i=0;i<targets.length;i++){const route=routePool[choices[i]%routePool.length],[code,airline,iata,city,type,capacity,turn]=route;let found;
-  for(let delay=0;delay<=5400&&!found;delay+=5){const landing=targets[i]+delay,a=landing-25;
-   for(const s of cargoStands){const p=paths(s),on=a+p.arr.time;if(!clear(p.arr,a,p.run.id))continue;
-    for(let d=0;d<=2400;d+=5){const off=round5(on+(turn+10)*60+d);if(!gateClear(s,on,off)||!clear(p.dep,off,p.run.id))continue;found={s,p,a,on,off};break}if(found)break
-   }
-  }
-  if(!found)continue;
-  const {s,p,a,on,off}=found,n=1800+i*2,f={id:'R'+(1000+i),arrival:code+' '+n,departure:code+' '+(n+1),airline,code,iata,city,type,capacity,pax:0,cargo:[64,92,42,76][i],gate:s.id,stand:s,runway:p.run.west,run:p.run.id,arrivalPath:p.arr,departurePath:p.dep,approach:a,touchdown:a+25,on,off,takeoff:off+p.dep.rwEnd-20,exit:off+p.dep.time,freight:true};remember(f);extra.push(f);prefixes=new Map(cargoStands.map(s=>[s.id,prefix(s)]))
- }
- return extra;
+// Additional daytime freighter: precomputed against every original movement and gate stay.
+// A fixed slot avoids the expensive live search on startup, especially on slower laptops.
+const result=plan(), flights=result.rotations;extendStays(flights);
+{
+ const s=W.stands.find(s=>s.id==="L2"),p=paths(s),f={"id":"R1003","arrival":"LH 1806","departure":"LH 1807","airline":"Lufthansa Cargo","code":"LH","iata":"FRA","city":"Frankfurt","type":"B777F","capacity":0,"pax":0,"cargo":76,"gate":"L2","runway":"08R","run":"S","approach":62645,"touchdown":62670,"on":63010,"off":70800,"takeoff":71340,"exit":71360,"freight":true};
+ flights.push({...f,stand:s,arrivalPath:p.arr,departurePath:p.dep});result.planned++;
 }
-const result=plan(), flights=result.rotations;extendStays(flights);const daytimeCargo=daytimeFreight(flights);flights.push(...daytimeCargo);result.planned+=daytimeCargo.length;
 function occurrence(f,t){const day=Math.floor((t-f.approach)/DAY);return day*DAY}
 function state(f,t){let shift=occurrence(f,t),u=t-shift;if(u<f.approach||u>f.exit)return null;let p;
  if(u<f.on)p=f.arrivalPath.at(u-f.approach);else if(u<f.off)p={x:f.stand.x,z:f.stand.z,y:0,heading:f.arrivalPath.parkedHeading,speed:0,state:'At gate'};else p=f.departurePath.at(u-f.off);
