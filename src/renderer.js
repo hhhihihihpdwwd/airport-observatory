@@ -156,17 +156,18 @@ class AirportRenderer{
   gl.uniform1f(u.isModel,1);
   // One translucent footprint per object; no per-triangle accumulation in the depth buffer.
   if(light.daylight>.15&&c.scale>.35){gl.enable(gl.BLEND);gl.depthMask(true);gl.depthFunc(gl.LESS);gl.uniform1f(u.shadow,1);gl.uniform2f(u.shadowDir,Math.max(-3,Math.min(3,light.shadowX)),Math.max(-3,Math.min(3,light.shadowZ)));gl.uniform1f(u.shadowAlpha,.045*light.daylight);for(const {p,m} of aa)this.instance(m,p.x,p.z,p.y,p.heading);gl.uniform1f(u.shadow,0);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);}
+  const noseRise=p=>p.state==='Climb'?Math.tan(.115*Math.min(1,p.y/35)):p.state==='Approach'?Math.tan(.055*Math.min(1,p.y/30)):0;
   const D=root.AIRPORT_DOCKING,stands=new Map(G.activeStands(t).map(e=>[e.p.f.gate,e])),byFlight=new Map(aa.map(e=>[e.p.f.id,e]));
   for(const e of aa){if(e.p.state==='At gate'){e.door=D.profile(e.p.f.type,e.m,...O.types[e.p.f.type]);e.status=stands.get(e.p.f.gate)?.status}}
   const segment=(name,a,b,width=1)=>{const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);if(Math.hypot(l,b.y-a.y)<.025)return;this.instance(M.detail(name),a.x,a.z,a.y,Math.atan2(dx,-dz)*180/Math.PI,{length:Math.max(.018,l),rise:b.y-a.y,width})};
   if(GV.visible)for(const s of W.stands){if(s.kind!=='contact'||!seen(s.x,s.z,0,120))continue;const e=stands.get(s.id),r=e&&byFlight.get(e.p.f.id),p=e?.status.bridge||0,b=D.bridge(s,e?.p,r?.door?.left,p);this.instance(M.detail('rotunda'),b.a.x,b.a.z,b.a.y,0);this.instance(M.detail('column'),b.a.x,b.a.z,0,0,{height:b.a.y});segment('tunnelOuter',b.a,b.elbow);segment('tunnelInner',b.elbow,b.center);this.instance(M.detail('column'),b.elbow.x,b.elbow.z,.8,0,{height:Math.max(.5,b.elbow.y-.8)});this.instance(M.detail('bogie'),b.elbow.x,b.elbow.z,0,b.heading);this.instance(M.detail('cabin'),b.center.x,b.center.z,b.center.y,b.heading);this.drawn.bridges+=2;if(p>.99&&r?.door)this.drawn.docked++}
   for(const e of aa){const {p,m,imported,door,status}=e,hatch=door?.cargo,q=GV.visible?(status?.cargoOpen||0):0;
    if(q>.08&&hatch){gl.uniform1f(u.cutEnabled,1);gl.uniform4f(u.hatchBounds,hatch.radius*.40,hatch.radius*1.38,hatch.u,hatch.w/2);gl.uniform2f(u.hatchY,hatch.y,hatch.y+hatch.h)}
-   this.instance(m,p.x,p.z,p.y,p.heading);gl.uniform1f(u.cutEnabled,0);
+   this.instance(m,p.x,p.z,p.y,p.heading,{rise:noseRise(p)});gl.uniform1f(u.cutEnabled,0);
    if(q>.08&&hatch){const a=D.world(p,hatch.x*.86,hatch.u,hatch.y),b=D.world(p,hatch.x+.035,hatch.u,hatch.y+hatch.h);this.instance(M.detail('hold'),a.x,a.z,a.y,p.heading,{height:hatch.h,length:hatch.w});this.instance(M.detail('hatch'),b.x,b.z,b.y,p.heading,{height:hatch.h,length:hatch.w,roll:q*1.78});this.drawn.openHatches++}
    this.drawn.aircraft++;if(imported){this.drawn.imported++;if(imported.authentic)this.drawn.branded++}
   }
-  if(c.scale>.25)for(const {p,m} of aa){if(p.state==='At gate')continue;gl.uniform1f(u.emissive,1);for(const nav of root.AIRPORT_VISUAL.navPoints(m)){if(nav.name==='navBeacon'&&t%1.1>.18)continue;const pos=D.world(p,nav.p[0],nav.p[2],nav.p[1]+.015);this.instance(M.detail(nav.name),pos.x,pos.z,pos.y,p.heading);this.drawn.aircraftLights++}gl.uniform1f(u.emissive,0);}
+  if(c.scale>.25)for(const {p,m} of aa){if(p.state==='At gate')continue;gl.uniform1f(u.emissive,1);for(const nav of root.AIRPORT_VISUAL.navPoints(m)){if(nav.name==='navBeacon'&&t%1.1>.18)continue;const pos=D.world(p,nav.p[0],nav.p[2],nav.p[1]+.015+nav.p[2]*noseRise(p));this.instance(M.detail(nav.name),pos.x,pos.z,pos.y,p.heading);this.drawn.aircraftLights++}gl.uniform1f(u.emissive,0);}
   if(GV.visible&&c.scale>.32)for(const entry of stands.values()){if(!seen(entry.p.x,entry.p.z,0,130))continue;for(const actor of GV.actors(entry,t,gv)){this.instance(M.detail(actor.name),actor.x,actor.z,actor.y,actor.heading);this.drawn.groundActors++}}
   for(const {p,m} of vv){const a=byFlight.get(p.flight),door=a?.door,working=p.stage==='Working',stair=working&&p.role==='stairs'&&door;
    this.instance(stair?M.vehicle('stairs',true,door.right.y):m,p.x,p.z,0,p.heading);this.drawn.vehicles++;
