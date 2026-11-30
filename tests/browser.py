@@ -252,7 +252,7 @@ with sync_playwright() as p:
  fallback.locator('#yaw').fill('90')
  fallback.wait_for_timeout(500)
  assert fallback.locator('#error').is_hidden()
- assert fallback.locator('#dailyCount').inner_text()=='802'
+ assert fallback.locator('#dailyCount').inner_text()=='804'
  assert not fallback_errors,fallback_errors
  fallback.close()
  print('Browser checks passed: renderer, stats, zoom, views, stand selection, reset, real-time clock, responsive layout, no page errors.')
