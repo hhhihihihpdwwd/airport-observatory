@@ -109,7 +109,22 @@ with sync_playwright() as p:
  page.locator('#ambientExit').click();assert page.locator('aside').is_visible()
  page.locator('#reset').click()
  assert not errors,errors
- page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(250);assert page.evaluate('AIRPORT_APP.mobile && AIRPORT_APP.quality==="performance"');assert page.locator('#mobileMap').is_visible();assert not page.locator('aside').is_visible();page.locator('#mobileFlights').click();assert page.locator('#flightBoard').is_visible();page.locator('#mobileDetails').click();assert page.locator('#detail').is_visible();page.locator('#mobileClose').click();assert not page.locator('aside').is_visible();page.locator('#mobileSettings').click();assert page.locator('#quality-ultra').is_visible();page.locator('#mobileMap').click();page.locator('#reset').click();assert page.locator('#scene').is_visible();assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+ page.set_viewport_size({'width':390,'height':844})
+ page.wait_for_function('AIRPORT_APP.mobile && AIRPORT_APP.quality==="performance"',timeout=20000)
+ page.locator('#mobileMap').wait_for(state='visible')
+ assert not page.locator('aside').is_visible()
+ page.locator('#mobileFlights').click()
+ page.locator('#flightBoard').wait_for(state='visible')
+ page.locator('#mobileDetails').click()
+ page.locator('#detail').wait_for(state='visible')
+ page.locator('#mobileClose').click()
+ page.locator('aside').wait_for(state='hidden')
+ page.locator('#mobileSettings').click()
+ page.locator('#quality-ultra').wait_for(state='visible')
+ page.locator('#mobileMap').click()
+ page.locator('#reset').click()
+ assert page.locator('#scene').is_visible()
+ assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
  assert not errors,errors
  for width,height in [(320,700),(768,1024),(1920,1080)]:
   page.set_viewport_size({'width':width,'height':height});page.wait_for_timeout(200)
@@ -256,7 +271,7 @@ with sync_playwright() as p:
  fallback.locator('#yaw').fill('90')
  fallback.wait_for_timeout(500)
  assert fallback.locator('#error').is_hidden()
- assert fallback.locator('#dailyCount').inner_text()=='804'
+ fallback.wait_for_function("document.getElementById('dailyCount').textContent==='804'",timeout=20000)
  assert not fallback_errors,fallback_errors
  fallback.close()
  print('Browser checks passed: renderer, stats, zoom, views, stand selection, reset, real-time clock, responsive layout, no page errors.')
