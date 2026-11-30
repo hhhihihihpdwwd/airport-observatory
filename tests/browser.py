@@ -109,7 +109,7 @@ with sync_playwright() as p:
  page.locator('#ambientExit').click();assert page.locator('aside').is_visible()
  page.locator('#reset').click()
  assert not errors,errors
- page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(250);page.locator('#reset').click();assert page.locator('#scene').is_visible();assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+ page.set_viewport_size({'width':390,'height':844});page.wait_for_timeout(250);assert page.evaluate('AIRPORT_APP.mobile && AIRPORT_APP.quality==="performance"');assert page.locator('#mobileMap').is_visible();assert not page.locator('aside').is_visible();page.locator('#mobileFlights').click();assert page.locator('#flightBoard').is_visible();page.locator('#mobileDetails').click();assert page.locator('#detail').is_visible();page.locator('#mobileClose').click();assert not page.locator('aside').is_visible();page.locator('#mobileSettings').click();assert page.locator('#quality-ultra').is_visible();page.locator('#mobileMap').click();page.locator('#reset').click();assert page.locator('#scene').is_visible();assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
  assert not errors,errors
  for width,height in [(320,700),(768,1024),(1920,1080)]:
   page.set_viewport_size({'width':width,'height':height});page.wait_for_timeout(200)
