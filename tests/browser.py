@@ -117,6 +117,7 @@ with sync_playwright() as p:
   assert page.locator('#scene').is_visible()
   assert page.evaluate("()=>Number.isFinite(AIRPORT_APP.frameTime)")
  page.set_viewport_size({'width':1440,'height':900})
+ page.wait_for_function('!AIRPORT_APP.mobile && AIRPORT_APP.quality==="ultra"')
  page.locator('#reset').click()
  page.locator('#flightBoard .board-row').first.focus()
  page.wait_for_timeout(1500)
