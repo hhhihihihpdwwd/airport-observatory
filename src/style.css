@@ -27,3 +27,5 @@ button:disabled{opacity:.5;cursor:default}select:focus-visible,input:focus-visib
 #cityMap{border-color:#6f9c8d;color:#b7e5cd}#cityMap:hover{background:#30464b}@media(max-width:620px){.tools button{padding:7px 6px;font-size:10px}}
 
 #detailText{white-space:pre-line;overflow-wrap:anywhere;line-height:1.55}
+
+.quality-buttons{display:flex;gap:3px;margin-top:8px;align-items:center}.quality-buttons button{flex:1;min-width:0;padding:4px 3px;font-size:10px;white-space:nowrap;line-height:1.2}@media(max-width:850px){.quality-buttons button{font-size:9px;padding:4px 2px}}@media(max-width:620px){.quality-buttons{gap:2px}.quality-buttons button{font-size:8px;padding:4px 1px}}
